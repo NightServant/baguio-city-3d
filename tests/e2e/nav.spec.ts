@@ -6,6 +6,15 @@ test("the logo goes home", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 
+test("the wordmark says Baguio 3D on a larger screen and Baguio on a small one", async ({ page }) => {
+  await page.goto("/about");
+  for (const [width, name] of [[1280, "Baguio 3D"], [768, "Baguio 3D"], [767, "Baguio"], [360, "Baguio"]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByRole("link", { name: `${name} home`, exact: true })).toBeVisible();
+    await expect(page.locator("h1")).toHaveText(`About ${name}`, { useInnerText: true });
+  }
+});
+
 test("the desktop nav lists the sections only; the map's one way in is in the page", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });

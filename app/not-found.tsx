@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { SetDocumentTitle } from "@/components/site/SetDocumentTitle";
+import { Text3D } from "@/components/site/Text3D";
 
 const WAYS_BACK = [
-  { href: "/map", name: "The 3D map", note: "Tilt the terrain and find a place." },
+  { href: "/map", name: "The 3D map", note: "Find a place, its jeepneys and what's open." },
   { href: "/destinations", name: "Destinations", note: "Every landmark in the guide, by kind." },
   { href: "/eat-stay", name: "Eat and stay", note: "Food, lodging and pasalubong." },
 ] as const;
@@ -24,7 +25,7 @@ export default function NotFound() {
         {WAYS_BACK.map((w) => (
           <li key={w.href} className="bg-card">
             <Link href={w.href} className="block h-full p-6 transition-colors hover:bg-secondary">
-              <span className="font-display text-xl">{w.name}</span>
+              <span className="font-display text-xl"><Text3D>{w.name}</Text3D></span>
               <span className="mt-2 block text-sm text-muted-foreground">{w.note}</span>
             </Link>
           </li>

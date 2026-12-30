@@ -19,7 +19,7 @@ export default function PrivacyPage() {
         <h1 className="mt-8 font-display text-4xl leading-[1.02] sm:text-5xl">Privacy policy</h1>
         <p>Last updated {UPDATED}.</p>
         <p>
-          Baguio 3D is a free map and field guide. You can use all of it without an account. This page lists
+          This site is a free map and field guide. You can use all of it without an account. This page lists
           everything that happens to information about you when you do.
         </p>
 
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <li>OpenFreeMap, for the street map and labels (<code>tiles.openfreemap.org</code>)</li>
           <li>Amazon Web Services, for terrain heights (<code>s3.amazonaws.com</code>)</li>
           <li>
-            Esri, for the satellite imagery the 3D city stands on (<code>server.arcgisonline.com</code>)
+            Esri, for the satellite imagery under the city (<code>server.arcgisonline.com</code>)
           </li>
         </ul>
         <p>{HOST} hosts this site and keeps standard request logs.</p>

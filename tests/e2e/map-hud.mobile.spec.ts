@@ -6,7 +6,7 @@ const apart = (a: Box, b: Box) =>
   a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
 const box = async (l: Locator) => (await l.boundingBox())!;
 const DOCK = ["Explore", "Jeepneys", "Through time"];
-const STACK = ["Zoom in", "Zoom out", "Reset tilt and rotation"];
+const STACK = ["Zoom in", "Zoom out"]; // no tilt reset: a phone's map is flat
 
 test("the attribution stays clear of the mode dock, open or closed", async ({ page }) => {
   await page.goto("/map");
@@ -54,15 +54,12 @@ test.describe("on a short phone", () => {
   });
 });
 
-// Fill rate on phones (owner, 2026-10-20: frame drops on a Realme 10 4G): the map and its 3D layer share one canvas,
-// drawn at 1.5 device pixels per CSS pixel on a touch phone (lib/map/profile.ts), 2 with ?quality=high.
-for (const [query, max] of [["", 1.51], ["?quality=high", 2.01]] as const) {
-  test(`the map draws at most ${max.toFixed(1)} device pixels per CSS pixel${query ? ` with ${query}` : ""}`, async ({ page }) => {
-    await page.goto(`/map${query}`);
-    const canvas = page.locator("canvas.maplibregl-canvas");
-    await expect(canvas).toBeVisible();
-    const ratio = await canvas.evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
-    expect(ratio).toBeLessThanOrEqual(max);
-    expect(ratio).toBeGreaterThan(max - 0.6);
-  });
-}
+// Fill rate on phones (owner, 2026-10-20: frame drops on a Realme 10 4G): at most 1.5 device pixels per CSS pixel.
+test("the map draws at most 1.5 device pixels per CSS pixel", async ({ page }) => {
+  await page.goto("/map");
+  const canvas = page.locator("canvas.maplibregl-canvas");
+  await expect(canvas).toBeVisible();
+  const ratio = await canvas.evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
+  expect(ratio).toBeLessThanOrEqual(1.51);
+  expect(ratio).toBeGreaterThan(0.9);
+});

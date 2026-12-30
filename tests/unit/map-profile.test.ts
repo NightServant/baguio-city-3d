@@ -1,20 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LngLat } from "maplibre-gl";
-import { lazyUnproject, mapProfile } from "@/lib/map/profile";
+import { PHONE_QUERY } from "@/lib/map/flat";
+import { lazyUnproject } from "@/lib/map/profile";
 
-describe("mapProfile (phones get a lighter map: owner's Realme 10 4G dropped frames, 2026-10-20)", () => {
-  const phone = { coarsePointer: true, minScreenPx: 412, dpr: 2.625, quality: null };
-  it("a touch phone draws at 1.5 device pixels and a 64-cell terrain mesh", () => {
-    expect(mapProfile(phone)).toEqual({ light: true, pixelRatio: 1.5, terrainMesh: 64 });
-  });
-  it("a desktop keeps 2 device pixels at most and MapLibre's 128-cell mesh", () => {
-    expect(mapProfile({ coarsePointer: false, minScreenPx: 1440, dpr: 2, quality: null })).toEqual({ light: false, pixelRatio: 2, terrainMesh: 128 });
-    expect(mapProfile({ coarsePointer: false, minScreenPx: 1440, dpr: 1, quality: null }).pixelRatio).toBe(1);
-  });
-  it("?quality=high or low overrides the guess, for comparing on a phone", () => {
-    expect(mapProfile({ ...phone, quality: "high" }).light).toBe(false);
-    expect(mapProfile({ coarsePointer: false, minScreenPx: 1440, dpr: 2, quality: "low" }).light).toBe(true);
-  });
+it("the words and the map switch at the same size: globals.css phone: is PHONE_QUERY", () => {
+  expect(readFileSync("app/globals.css", "utf8")).toContain(`@media ${PHONE_QUERY} {`);
 });
 
 describe("lazyUnproject (no GPU read-back per pointer event)", () => {

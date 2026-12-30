@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Treeline } from "@/components/site/atmosphere";
 import { PineMark } from "@/components/site/PineMark";
+import { Text3D } from "@/components/site/Text3D";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 // Page links live in the nav, the homepage and the sitemap (ruling R2).
@@ -23,11 +24,11 @@ export function SiteFooter() {
             <p className="flex items-center gap-2 font-display text-lg">
               <PineMark className="size-4 text-primary" />
               <span>
-                Baguio<span className="text-primary"> 3D</span>
+                Baguio<span className="text-primary phone:hidden"> 3D</span>
               </span>
             </p>
             <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-              A 3D map and field guide to Baguio City, free to use without an account.
+              <Text3D>A 3D map and field guide to Baguio City, free to use without an account.</Text3D>
             </p>
           </div>
           <nav aria-label="Legal" className="space-y-3">
@@ -52,7 +53,7 @@ export function SiteFooter() {
         <div className="border-t border-border/60">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-6">
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span>© {new Date().getFullYear()} Baguio 3D</span>
+              <span>© {new Date().getFullYear()} <Text3D>Baguio 3D</Text3D></span>
             </p>
             <p>
               Map data ©{" "}

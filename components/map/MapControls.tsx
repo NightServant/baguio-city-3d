@@ -110,7 +110,7 @@ export function MapControls() {
           type="button"
           aria-label="Reset tilt and rotation"
           onClick={resetView}
-          className={controlButton}
+          className={cn(controlButton, "phone:hidden")} // a phone's map is flat and north-up
         >
           <Compass className="size-4" />
         </button>

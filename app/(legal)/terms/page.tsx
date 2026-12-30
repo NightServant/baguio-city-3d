@@ -16,7 +16,7 @@ export default function TermsPage() {
       <Breadcrumbs trail={[{ name: "Terms of use", path: "/terms" }]} />
       <article className="legal-prose">
         <h1 className="mt-8 font-display text-4xl leading-[1.02] sm:text-5xl">Terms of use</h1>
-        <p>Last updated 25 September 2026. By using Baguio 3D you agree to these terms.</p>
+        <p>Last updated 25 September 2026. By using this site you agree to these terms.</p>
 
         <h2>What the site is</h2>
         <p>A free map and field guide to Baguio City for personal, non-commercial use.</p>

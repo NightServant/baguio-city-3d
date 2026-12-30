@@ -9,7 +9,7 @@ export function Proof({ destinations, venues }: { destinations: number; venues: 
     {
       layer: "Terrain",
       source: { name: "AWS Terrain Tiles (Mapzen, Tilezen)", href: "https://registry.opendata.aws/terrain-tiles/" },
-      measured: <>Drawn {TERRAIN_EXAGGERATION}× taller than life, so slopes read on a phone.</>,
+      measured: <>Drawn {TERRAIN_EXAGGERATION}× taller than life, so slopes read on screen.</>,
     },
     {
       layer: "Streets and buildings",

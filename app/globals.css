@@ -5,6 +5,14 @@
    choice or the system setting (InitColorSchemeScript in app/layout.tsx). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* A phone, either way up: these screens get the flat map and the name "Baguio". Same query as PHONE_QUERY in
+   lib/map/flat.ts (tests/unit/map-profile.test.ts compares them). */
+@custom-variant phone {
+  @media (width < 48rem), (pointer: coarse) and (height < 31.25rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

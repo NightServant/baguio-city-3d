@@ -16,7 +16,7 @@ test("the default view loads its buildings within 1 MiB and 500k triangles, with
     const path = new URL(r.url()).pathname;
     if (path.startsWith("/models/buildings/") && path.endsWith(".glb")) got.set(path, (await r.body()).length);
   });
-  await page.setViewportSize({ width: 412, height: 915 });
+  await page.setViewportSize({ width: 1280, height: 800 }); // phones get the flat map, with no buildings
   await page.goto("/map");
   let last = -1;
   await expect.poll(() => { const n = got.size; const settled = n > 0 && n === last; last = n; return settled; }, { timeout: 120_000, intervals: [5_000] }).toBe(true);

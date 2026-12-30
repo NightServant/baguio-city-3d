@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Drawer from "@mui/material/Drawer";
 import { cn } from "@/lib/utils";
 import { PineMark } from "@/components/site/PineMark";
+import { Text3D } from "@/components/site/Text3D";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 
 // History left the nav (ruling R3): it's linked from the homepage, from every
@@ -36,12 +37,13 @@ export function SiteNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2" aria-label="Baguio 3D home">
+        <Link href="/" className="flex items-center gap-2">
           <PineMark className="size-5 text-primary" />
           <span className="font-display text-lg">
-            Baguio<span className="text-primary"> 3D</span>
+            Baguio<span className="text-primary phone:hidden"> 3D</span>
+            <span className="sr-only"> home</span>
           </span>
-          <span className="readout mt-0.5 hidden text-muted-foreground lg:inline">1,500 m</span>
+          <span aria-hidden="true" className="readout mt-0.5 hidden text-muted-foreground lg:inline">1,500 m</span>
         </Link>
 
         <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Primary">
@@ -75,7 +77,7 @@ export function SiteNav() {
           <Drawer anchor="right" open={menuOpen} onClose={() => setMenuOpen(false)} slotProps={{ paper: { "aria-label": "Menu", sx: { width: 288 } } }}>
             <div className="flex items-center justify-between px-4 py-3">
               <span className="flex items-center gap-2 font-display text-lg">
-                <PineMark className="size-4 text-primary" /> Baguio 3D
+                <PineMark className="size-4 text-primary" /> <Text3D>Baguio 3D</Text3D>
               </span>
               <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="flex size-10 items-center justify-center text-2xl leading-none">
                 ×

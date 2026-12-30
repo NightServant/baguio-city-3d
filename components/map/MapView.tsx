@@ -1,6 +1,6 @@
 "use client";
 
-// The MapLibre GL canvas. Initializes the 3D terrain map, wires camera state
+// The MapLibre GL canvas. Initializes the map (3D terrain; flat on phones), wires camera state
 // back into the store, and mounts the imperative layers once the style is ready.
 // Uses OpenFreeMap tiles + AWS Terrarium terrain — no account, key, or token.
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -15,10 +15,12 @@ import maplibregl, {
 import { useMapStore } from "@/stores/useMapStore";
 import { BAGUIO_BOUNDS, DEFAULT_CAMERA } from "@/lib/constants";
 import type { TerrainConfig } from "@/types/api";
+import { Text3D } from "@/components/site/Text3D";
 import { MapLayers } from "./MapLayers";
 import { applyEarthBasemap, blankMissingIcons } from "./basemapTheme";
 import { BASEMAP_STYLE, TERRAIN_EXAGGERATION, applyTerrain, applySky } from "@/lib/map/sources";
-import { deviceMapProfile, lazyUnproject } from "@/lib/map/profile";
+import { flatMapOptions, useFlatMap } from "@/lib/map/flat";
+import { lazyUnproject } from "@/lib/map/profile";
 
 /** Expand [minLng,minLat,maxLng,maxLat] outward so panning has a little slack. */
 function expandBounds(
@@ -31,7 +33,13 @@ function expandBounds(
   ];
 }
 
+/** Flat on phones, 3D elsewhere. A window resized across the line gets a fresh map of the other kind. */
 export function MapView() {
+  const flat = useFlatMap();
+  return <MapCanvas key={String(flat)} flat={flat} />;
+}
+
+function MapCanvas({ flat }: { flat: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -52,7 +60,6 @@ export function MapView() {
     if (!containerRef.current || mapRef.current) return;
 
     let map: MapLibreMap;
-    const profile = deviceMapProfile();
     try {
       map = new maplibregl.Map({
         container: containerRef.current,
@@ -64,10 +71,11 @@ export function MapView() {
         maxBounds: expandBounds(BAGUIO_BOUNDS),
         maxPitch: 80,
         cooperativeGestures: false,
-        // At most 2 device pixels per CSS pixel, 1.5 on touch phones (lib/map/profile.ts): the map and its 3D layer
-        // share this one canvas.
-        pixelRatio: profile.pixelRatio,
+        // At most 2 device pixels per CSS pixel: the map and its 3D layer share this one canvas.
+        pixelRatio: Math.min(window.devicePixelRatio, 2),
+        ...(flat && flatMapOptions()),
       });
+      if (flat) map.touchZoomRotate.disableRotation();
     } catch {
       // MapLibre throws here when no WebGL context can be created (disabled,
       // blocklisted GPU, headless). Show MapFallback instead of the route's
@@ -84,7 +92,7 @@ export function MapView() {
 
     // Pull terrain config (works without a DB — pure constants), fall back safely.
     let exaggeration = TERRAIN_EXAGGERATION;
-    fetch("/api/geo/terrain")
+    if (!flat) fetch("/api/geo/terrain")
       .then((res) => (res.ok ? (res.json() as Promise<TerrainConfig>) : null))
       .then((cfg) => {
         if (cfg) exaggeration = cfg.exaggeration;
@@ -92,7 +100,7 @@ export function MapView() {
       .catch(() => {})
       .finally(() => {
         if (!map.isStyleLoaded()) return;
-        applyTerrain(map, exaggeration, profile.terrainMesh);
+        applyTerrain(map, exaggeration);
       });
 
     // The satellite imagery under the 3D city (owner 2026-10-07: "used the satellite view to combine with the
@@ -101,7 +109,7 @@ export function MapView() {
     // flag addSource's _checkLoaded asserts.
     const onStyleLoad = () => {
       styleInFlightRef.current = false;
-      applyTerrain(map, exaggeration, profile.terrainMesh);
+      if (!flat) applyTerrain(map, exaggeration);
       applyEarthBasemap(map);
       useMapStore.getState().bumpStyleGeneration();
       setReady(true);
@@ -217,14 +225,14 @@ export function MapView() {
       mapRef.current = null;
       map.remove();
     };
-  }, []);
+  }, [flat]);
 
   if (unavailable) return <MapFallback />;
   return (
     <div className="absolute inset-0">
-      <div ref={containerRef} className="size-full" aria-label="Baguio City 3D map" />
+      <div ref={containerRef} className="size-full" aria-label={flat ? "Baguio City map" : "Baguio City 3D map"} />
       {ready && storeMap && (
-        <MapLayers key={styleGeneration} map={storeMap} />
+        <MapLayers key={styleGeneration} map={storeMap} flat={flat} />
       )}
 
       {tileError && (
@@ -273,14 +281,14 @@ function MapFallback() {
     <div className="absolute inset-0">
       <Image
         src="/home/demo-map.jpg"
-        alt="Still of the 3D map of Baguio, with the terrain shaded"
+        alt="Still of the map of Baguio, with the terrain shaded"
         fill
         sizes="100vw"
         className="object-cover"
       />
       <div className="absolute inset-0 flex items-center justify-center p-4">
         <div className="weave-edge max-w-md border-y border-r border-border bg-card p-6">
-          <h1 className="font-display text-2xl text-foreground">Your browser can&apos;t show the 3D map</h1>
+          <h1 className="font-display text-2xl text-foreground"><Text3D>Your browser can&apos;t show the 3D map</Text3D></h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             The map needs WebGL, which is off or unsupported here. Turning on hardware acceleration in your
             browser settings, or trying another browser, may bring it back. The same places, routes and history

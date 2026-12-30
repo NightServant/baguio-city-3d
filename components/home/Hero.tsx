@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Text3D } from "@/components/site/Text3D";
 import { ScrollReveal } from "@/components/site/Motion";
 
 export function Hero({ destinations, venues }: { destinations: number; venues: number }) {
@@ -8,10 +9,10 @@ export function Hero({ destinations, venues }: { destinations: number; venues: n
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-14 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14 lg:pb-20">
         <div className="min-w-0">
           <h1 className="font-display text-[2.5rem] leading-[0.95] text-balance sm:text-6xl lg:text-[4.25rem]">
-            Baguio City, mapped in 3D.
+            <Text3D>Baguio City, mapped in 3D.</Text3D>
           </h1>
           <p className="mt-6 max-w-[46ch] text-lg leading-8 text-muted-foreground text-pretty">
-            Tilt the terrain to see how steep the walk is. Find {destinations} places worth the climb,
+            <span className="phone:hidden">Tilt the terrain to see how steep the walk is. </span>Find {destinations} places worth the climb,
             the jeepney that gets you there, and {venues} places to eat and stay. Free, no account.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">

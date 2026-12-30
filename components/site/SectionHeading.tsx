@@ -1,3 +1,4 @@
+import { Text3D } from "@/components/site/Text3D";
 import { cn } from "@/lib/utils";
 
 interface SectionHeadingProps {
@@ -28,7 +29,7 @@ export function SectionHeading({
         {title}
       </Heading>
       {lede ? (
-        <p className="text-base leading-7 text-muted-foreground text-pretty">{lede}</p>
+        <p className="text-base leading-7 text-muted-foreground text-pretty"><Text3D>{lede}</Text3D></p>
       ) : null}
     </div>
   );

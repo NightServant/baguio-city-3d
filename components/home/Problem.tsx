@@ -1,4 +1,5 @@
 import type { Relief } from "@/lib/relief";
+import { Text3D } from "@/components/site/Text3D";
 import { LazyTerrain } from "./LazyTerrain";
 
 export function Problem({
@@ -24,7 +25,7 @@ export function Problem({
           {/* The edges fade so the grid reads as a landscape, not a box. */}
           <LazyTerrain className="h-[280px] w-full [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)] sm:h-[440px]" />
           <figcaption className="mt-3 max-w-[60ch] text-sm text-muted-foreground">
-            The real ground under the map area, heights exaggerated, drawn from the terrain model the 3D map uses.
+            <Text3D>The real ground under the map area, heights exaggerated, drawn from the terrain model the 3D map uses.</Text3D>
           </figcaption>
           {/* A plain table sized by its content, inside a div that carries the
               sr-only clipping: a table itself ignores a too-small explicit

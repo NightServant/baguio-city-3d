@@ -42,8 +42,9 @@ const QUESTIONS: { q: string; a: React.ReactNode }[] = [
     q: "Does it work on my phone?",
     a: (
       <>
-        Yes, in any recent mobile browser. The 3D view needs a data connection because the terrain streams in as you
-        move, so it doesn’t work offline.
+        Yes, in any recent mobile browser. Phones get a flat map, so it stays smooth
+        <span className="phone:hidden">; the 3D view is for larger screens</span>. The map needs a data connection
+        because it streams in as you move, so it doesn’t work offline.
       </>
     ),
   },

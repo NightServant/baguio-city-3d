@@ -7,7 +7,9 @@ import Link from "next/link";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { applyEarthBasemap, blankMissingIcons } from "@/components/map/basemapTheme";
 import { DEFAULT_CAMERA } from "@/lib/constants";
+import { flatMapOptions, useFlatMap } from "@/lib/map/flat";
 import { BASEMAP_STYLE, applyTerrain, applySky } from "@/lib/map/sources";
+import { Text3D } from "@/components/site/Text3D";
 import { cn } from "@/lib/utils";
 
 export interface DemoTarget {
@@ -56,6 +58,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
     () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
     () => false,
   );
+  const flat = useFlatMap();
   // What to actually show: forced to "static" for Save-Data visitors
   // regardless of the (never-advancing) internal stage state.
   const shown: Stage = saveData ? "static" : stage;
@@ -80,7 +83,9 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
           scrollZoom: false, // never hijack page scrolling
           cooperativeGestures: true,
           attributionControl: { compact: true },
+          ...(flat && flatMapOptions()),
         });
+        if (flat) map.touchZoomRotate.disableRotation();
         mapRef.current = map;
         blankMissingIcons(map);
 
@@ -88,7 +93,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
         let styleReady = false;
         map.on("style.load", () => {
           styleReady = true;
-          applyTerrain(map);
+          if (!flat) applyTerrain(map);
           applyEarthBasemap(map);
         });
         map.once("idle", () => {
@@ -148,7 +153,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [saveData]);
+  }, [saveData, flat]);
 
   // Fly to the picked place. Keyed on the slug (not target's object identity)
   // so an inline object literal from the parent doesn't re-fly the map on
@@ -178,7 +183,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
           alt={
             shown === "live"
               ? ""
-              : "Still of the 3D map of Baguio, with the terrain shaded"
+              : "Still of the map of Baguio, with the terrain shaded"
           }
           fill
           sizes="(min-width: 1024px) 56vw, 100vw"
@@ -189,7 +194,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
         <p role="status" className="text-sm font-medium">
           {kind === "static" ? (
             <>
-              The live 3D map is on the{" "}
+              <Text3D>The live 3D map is on the</Text3D>{" "}
               <Link href="/map" className="text-primary underline-offset-4 hover:underline">
                 map page
               </Link>
@@ -198,7 +203,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
           ) : kind === "target" ? (
             `Showing ${target!.name} on the map`
           ) : kind === "loading" ? (
-            "Loading the terrain…"
+            "Loading the map…"
           ) : (
             "Pick a place below and the map flies there"
           )}

@@ -1,3 +1,4 @@
+import { Text3D } from "@/components/site/Text3D";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Ridgelines } from "./Ridgelines";
 
@@ -18,7 +19,7 @@ export function ClosingCta() {
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <LinkButton href="/map" size="large">
-            Open the 3D map
+            <Text3D>Open the 3D map</Text3D>
           </LinkButton>
           <LinkButton href="/about#sources" size="large" variant="outlined">
             Read the sources
