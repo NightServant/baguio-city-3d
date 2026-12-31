@@ -3828,7 +3828,6 @@
   },
   "burnham-park": {
     "tier": 1,
-    "hero": true,
     "scope": "Burnham Park around the lake: the lake, its rim, boats, stalls and pavilion, and the lawns, gardens, walks, bike and kart tracks, kiosks and trees from the lake north to Igorot Garden.",
     "osm_ids": [
       "way/330642136",

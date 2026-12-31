@@ -72,3 +72,13 @@ Compared with S3, these match:
 - the stepped walkway.
 
 The first pass hid the deck behind a 9 m pine grid, so the trees were thinned to 12 m and kept 16 m from the deck. Kenney's tall rock read as basalt columns, so the rock face is now a seeded, lumpy outcrop in a generated rock texture.
+
+## Hero pass (2026-12-31)
+5,705 triangles, 88,388 bytes packed (geometry 58,150); ships normals. Corrected against S3; this replaces the tepee, the canopy, the rock and the railings under "Estimates". S2's plan (deck, walkway, cliff) stays.
+- **Tepee:** the legs stand in eight pairs that splay outward up to the canopy, on a low stone platform. The poles above start inside the canopy and **meet** 4.5 m over it; the first model ran 12 straight poles from the ground and fanned them past the crossing. Proportions measured off the 2022 photo in canopy widths; the width itself (10.8 m) is still an ESTIMATE from the people in it.
+- **Canopy:** twelve overlapping boards, pale and weathered, in red-brown frames with pole ends sticking out, not 36 loose slats. The number of boards is an ESTIMATE.
+- **Eagle:** a flat black sign with three stepped feathers a side, 2.4 m across, and a street lamp on one pole.
+- **Railings:** thick log posts with two rails and pickets. The stair's railing is on the **left** going down (north), not the right.
+- **Rock:** one tall rock (7.8 m above the deck, leaning 1.5 m over it) and a lower one, sculpted from seeded noise, brown with moss. Heights are ESTIMATEs: in S3 the rock runs out of the picture above the eagle. The deck's base is the same rock; it used to be a repeated pattern.
+- The four bushes by the rock are gone: they came from no source and drew almost black.
+- The stairs keep square edges: rounding 49 treads alone passed the 60 KiB limit on geometry (C6, tier 1).

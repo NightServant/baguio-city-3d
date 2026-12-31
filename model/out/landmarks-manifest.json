@@ -652,13 +652,13 @@
       "slug": "mines-view-park",
       "lng": 120.62745,
       "lat": 16.419638,
-      "url": "/models/landmarks/mines-view-park.0a1d0492.glb",
+      "url": "/models/landmarks/mines-view-park.b61f46f5.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 3656,
-      "bytes": 54088,
-      "geometryBytes": 33808,
-      "sha256": "0a1d0492e01489690f3c8637c5a10d90b0f12b930f46e6b31d8e2d0b3a0799a8"
+      "triangles": 5705,
+      "bytes": 88388,
+      "geometryBytes": 58150,
+      "sha256": "b61f46f5501979dfda20c33f8be7964ab1dbac2bcefdbbaa5b5989f29a51b37b"
     },
     {
       "slug": "philippine-military-academy",
