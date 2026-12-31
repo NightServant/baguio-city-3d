@@ -49,3 +49,11 @@ Renders: `model/data/renders/landmarks/baguio-city-hall-{m6,close}.png`, on the 
 Compared with S3, these match: the white, green-banded walls; the dark-green hips; the four-column portico with its pediment and stair; the clock tower.
 
 The first pass hid the columns inside the wall, because OSM's outline includes the portico. They now stand 3 m in front of a shaded loggia wall.
+
+## Hero pass (2026-12-31)
+6,932 triangles, 70,396 bytes packed; ships normals, edges rounded by 0.12 m. Rebuilt from S3 against S2:
+- **Corrected:** OSM's 14 × 5 m projection is the portico itself, and its 6 × 4.5 m bump is the stair. The first pass had put a 6 m wide portico on the bump, too narrow for S3's pediment.
+- **Portico:** end walls with a slit window, four columns with feet and heads, a loggia with three doors and three windows, dentils, a deep pediment, raised lettering CITY HALL BAGUIO, fourteen 0.15 m risers between stepped planters.
+- **Walls:** the green canopy between the two upper floors, white eaves, ten gablets on the front roofs (their number and spacing are ESTIMATEs; S3 shows only parts of the front).
+- **Tower:** a base with a balustrade and corner posts, a stage with louvres and four clocks, a niche stage, a top stage, a cap and a spire. The spire ends 18.1 m above the eaves (ESTIMATE from S3).
+- **Flagpole:** 16 m, on the building's axis at the foot of the stair, with the Philippine flag, 2.7 × 1.35 m, blue side up (sizes are ESTIMATEs). The clocks' time is arbitrary.

@@ -473,19 +473,57 @@ class Shapes:
         faces = [tuple(range(seg)), tuple(range(seg, 2 * seg))] + [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)]
         return self.mesh(name, verts, faces, mat)
 
-    def _band(self, name, axis, at, out, inner, outer, mat):
-        """A closed frame between two outlines of (along the wall, up) points, from the wall at `at` to `at + out`."""
-        n = len(inner)
-        pts = [(d, x, z) for d in (at, at + out) for line in (inner, outer) for x, z in line]
-        faces = [q for i in range(n) for j in [(i + 1) % n]
-                 for q in ((i, j, n + j, n + i), (2 * n + i, 2 * n + j, 3 * n + j, 3 * n + i), (i, j, 2 * n + j, 2 * n + i), (n + i, n + j, 3 * n + j, 3 * n + i))]
-        return self.mesh(name, pts if axis == "a" else [(x, d, z) for d, x, z in pts], faces, mat)
+    def slab(self, name, axis, at, out, pts, faces, mat):
+        """A flat pattern on a wall, `faces` over (along the wall, up) points, as a closed solid from the wall at `at` to
+        `at + out`; what the pattern leaves open is a hole."""
+        n, edges = len(pts), {}
+        for f in faces:
+            for i, j in zip(f, f[1:] + f[:1]):
+                edges[frozenset((i, j))] = edges.get(frozenset((i, j)), 0) + 1
+        sides = [(i, j, n + j, n + i) for (i, j), k in ((tuple(e), k) for e, k in edges.items()) if k == 1]
+        both = [(d, x, z) for d in (at, at + out) for x, z in pts]
+        return self.mesh(name, both if axis == "a" else [(x, d, z) for d, x, z in both], faces + [tuple(n + i for i in f) for f in faces] + sides, mat)
 
-    def surround(self, name, axis, at, c, width, z0, z1, bar, out, mat, pointed=True):
-        """The stone frame round an arch_panel's opening (or a plain rectangle), `bar` wide."""
+    def _band(self, name, axis, at, out, inner, outer, mat):
+        n = len(inner)
+        return self.slab(name, axis, at, out, inner + outer, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat)
+
+    def arcade(self, name, axis, at, c0, c1, count, width, z0, z1, top, out, mat, seg=8):
+        """A wall from c0 to c1 with `count` round arches open down to the floor z0, their crowns at z1."""
+        bay, r, pts, faces = (c1 - c0) / count, width / 2, [], []
+        for b in range(count):
+            c, k = c0 + bay * (b + 0.5), len(pts)
+            arc = [(c - r * math.cos(math.pi * i / seg), z1 - r + r * math.sin(math.pi * i / seg)) for i in range(seg + 1)]
+            pts += [(c - bay / 2, z0), (c - r, z0), (c - bay / 2, z1 - r), (c + r, z0), (c + bay / 2, z0), (c + bay / 2, z1 - r), (c - bay / 2, top), (c + bay / 2, top)]
+            m = len(pts)
+            pts += arc + [(x, top) for x, _ in arc]
+            up = m + seg + 1
+            faces += [(k, k + 1, m, k + 2), (k + 3, k + 4, k + 5, m + seg), (k + 2, m, up, k + 6), (m + seg, k + 5, k + 7, up + seg)]
+            faces += [(m + i, m + i + 1, up + i + 1, up + i) for i in range(seg)]
+        at_ = {}                                         # neighbouring bays share their joint
+        index = [at_.setdefault((round(x, 4), round(z, 4)), len(at_)) for x, z in pts]
+        return self.slab(name, axis, at, out, list(at_), [tuple(index[i] for i in f) for f in faces], mat)
+
+    def sweep(self, name, ring, profile, mat):
+        """A moulding (cornice, canopy, balustrade rail) round a closed outline of (a, w) points: `profile` is its section,
+        (metres out from the wall, height), with square corners."""
+        n, m = len(ring), len(profile)
+        area = sum(a0 * w1 - a1 * w0 for (a0, w0), (a1, w1) in zip(ring, ring[1:] + ring[:1]))
+        turn, verts = (1 if area > 0 else -1), []
+        for i, (a, w) in enumerate(ring):
+            def out(p, q):
+                d = math.hypot(q[0] - p[0], q[1] - p[1])
+                return ((q[1] - p[1]) / d * turn, -(q[0] - p[0]) / d * turn)
+            (n0, n1), (m0, m1) = out(ring[i - 1], ring[i]), out(ring[i], ring[(i + 1) % n])
+            k = max(1 + n0 * m0 + n1 * m1, 0.25)           # a very sharp corner is cut short
+            verts += [(a + d * (n0 + m0) / k, w + d * (n1 + m1) / k, z) for d, z in profile]
+        return self.mesh(name, verts, [(i * m + j, i * m + (j + 1) % m, (i + 1) % n * m + (j + 1) % m, (i + 1) % n * m + j) for i in range(n) for j in range(m)], mat)
+
+    def surround(self, name, axis, at, c, width, z0, z1, bar, out, mat):
+        """The stone frame round a pointed arch_panel's opening, `bar` wide."""
         def line(h, b, t):
-            return [(c - h, b), (c + h, b)] + ([(c + h, z1 - width / 2), (c, t), (c - h, z1 - width / 2)] if pointed else [(c + h, t), (c - h, t)])
-        return self._band(name, axis, at, out, line(width / 2, z0, z1), line(width / 2 + bar, z0 - bar, z1 + bar * (1.4 if pointed else 1)), mat)
+            return [(c - h, b), (c + h, b), (c + h, z1 - width / 2), (c, t), (c - h, z1 - width / 2)]
+        return self._band(name, axis, at, out, line(width / 2, z0, z1), line(width / 2 + bar, z0 - bar, z1 + bar * 1.4), mat)
 
     def ring(self, name, axis, at, c1, c2, r0, r1, out, mat, seg=20):
         """A round frame on a wall, between radii r0 and r1."""
@@ -505,6 +543,70 @@ class Shapes:
         else:
             verts = [(x, at, z) for x, z in pts] + [(x, at - depth, z) for x, z in pts]
         return self.mesh(name, verts, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat)
+
+
+    def window(self, name, axis, at, side, c, width, z0, z1, glass, frame, bar=0.15, out=0.18, lights=(2, 2)):
+        """A framed window on a wall whose outside is towards `side` (+1 or -1): dark glass, a surround and glazing bars."""
+        across, up = lights
+        line = lambda h, b, t: [(c - h, b), (c + h, b), (c + h, t), (c - h, t)]
+        self.slab(name, axis, at, 0.04 * side, line(width / 2, z0, z1), [(0, 1, 2, 3)], glass)
+        self._band(name + "_frame", axis, at, out * side, line(width / 2, z0, z1), line(width / 2 + bar, z0 - bar, z1 + bar), frame)
+        for k, (x, z, dx, dz) in enumerate([(c - width / 2 + width * i / across, (z0 + z1) / 2, 0.04, (z1 - z0) / 2) for i in range(1, across)]
+                                           + [(c, z0 + (z1 - z0) * i / up, width / 2, 0.04) for i in range(1, up)]):
+            self.slab(f"{name}_bar_{k}", axis, at, 0.09 * side, [(x - dx, z - dz), (x + dx, z - dz), (x + dx, z + dz), (x - dx, z + dz)], [(0, 1, 2, 3)], frame)
+
+    def letters(self, name, text, at, along, up, height, depth, mat):
+        """Raised letters in Blender's own font, centred on `at` (a, w, z), running `along` and standing `up`, both in this frame."""
+        cu = bpy.data.curves.new(name, "FONT")
+        cu.body, cu.align_x, cu.size, cu.extrude, cu.resolution_u = text, "CENTER", height / 0.7, depth / 2, 2   # capitals are 0.7 of the size
+        tmp = bpy.data.objects.new(name + "_font", cu)
+        self.coll.objects.link(tmp)
+        me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(tmp)
+        bpy.data.curves.remove(cu)
+        x, y = np.array(along, float), np.array(up, float)
+        z = np.cross(x, y)
+        for v in me.vertices:
+            v.co = self.P(*(np.array(at) + x * v.co.x + y * v.co.y + z * v.co.z))
+        me.materials.clear()
+        me.materials.append(mat)
+        me.name = name
+        ob = bpy.data.objects.new(name, me)
+        self.coll.objects.link(ob)
+        return ob
+
+
+def flag(coll, name, x, y, top, heading_deg, width=1.8):
+    """The Philippine flag, blue side up, as a cloth of 12 x 6 squares from its pole at (x, y) with its upper edge at
+    `top`. Its u runs 0 to 1 from the hoist to the free edge: Phase 6 moves it by that. MAT_*_flag stays its own material."""
+    r, c = np.mgrid[0:64, 0:128]
+    v, u = (r + 0.5) / 64, (c + 0.5) / 64                       # v up from the foot, u in heights of the flag
+    rgb = np.where((v > 0.5)[..., None], (0.0, 0.22, 0.66), (0.81, 0.07, 0.15))
+    rgb = np.where((u < 0.866 * (1 - np.abs(2 * v - 1)))[..., None], (1.0, 1.0, 1.0), rgb)
+    stars = [(0.289, 0.5, 0.13), (0.07, 0.13, 0.045), (0.07, 0.87, 0.045), (0.76, 0.5, 0.045)]     # the sun and three stars, as dots
+    for su, sv, sr in stars:
+        rgb = np.where((np.hypot(u - su, v - sv) < sr)[..., None], (0.99, 0.82, 0.09), rgb)
+    img = bpy.data.images.get("TEX_flag_sign") or bpy.data.images.new("TEX_flag_sign", 128, 64)
+    img.pixels.foreach_set(np.dstack([rgb, np.ones((64, 128))]).astype(np.float32).ravel())
+    img.pack()
+    mat = textured(f"MAT_{coll.name[3:].replace('-', '_')}_flag", img, (0.5, 0.2, 0.3), 0.8)
+    h, t = width / 2, math.radians(heading_deg)
+    verts, faces, uvs = [], [], []
+    for j in range(7):
+        for i in range(13):
+            d, sag = width * i / 12, 0.07 * width * math.sin(i / 12 * 2 * math.pi) * i / 12          # at rest, a light fold
+            verts.append((x + d * math.sin(t) + sag * math.cos(t), y + d * math.cos(t) - sag * math.sin(t), top - h + h * j / 6))
+            uvs.append((i / 12, j / 6))
+    faces = [(j * 13 + i, j * 13 + i + 1, j * 13 + i + 14, j * 13 + i + 13) for j in range(6) for i in range(12)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    layer = me.uv_layers.new(name="UVMap")
+    for lp in me.loops:
+        layer.data[lp.index].uv = uvs[lp.vertex_index]
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    coll.objects.link(ob)
+    return ob
 
 
 # --- Ready-made CC0 assets (owner request 2026-10-05) -----------------------------------------------

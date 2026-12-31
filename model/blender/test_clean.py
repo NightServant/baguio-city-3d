@@ -1,5 +1,6 @@
 """Tests for mesh_clean.py. Run: Blender -b --factory-startup --python-exit-code 1 --python model/blender/test_clean.py"""
 import json
+import math
 import struct
 import sys
 import tempfile
@@ -303,6 +304,25 @@ def test_surrounds_are_closed_solids_standing_out_from_the_wall():
             assert all(len(e.link_faces) == 2 for e in bm.edges) and bm.calc_volume(signed=True) > 0.05, ob.name
             along = [v.co.y if axis == "a" else v.co.x for v in bm.verts]        # bearing 0: a runs north, w east
             assert abs(min(along) - min(5.0, 5.0 + out)) < 1e-5 and abs(max(along) - max(5.0, 5.0 + out)) < 1e-5, (min(along), max(along))
+
+
+def test_an_arcade_is_one_solid_with_open_arches():
+    coll, _ = scene("LM_arcade", cube())
+    S = lm_common.Shapes(coll, 0.0)
+    bm = read(S.arcade("arcade", "w", 0.0, 0.0, 9.0, 3, 2.0, 0.0, 3.0, 4.0, 0.5, bpy.data.materials.new("lime")))
+    assert all(len(e.link_faces) == 2 for e in bm.edges)
+    hole = 2.0 * 2.0 + math.pi / 2                      # each arch: 2 m wide, 3 m high, its head a half circle
+    want = 0.5 * (9.0 * 4.0 - 3 * hole)
+    assert want < bm.calc_volume(signed=True) < want * 1.03, (bm.calc_volume(signed=True), want)
+
+
+def test_a_moulding_runs_round_an_outline_with_square_corners():
+    coll, _ = scene("LM_cornice", cube())
+    S = lm_common.Shapes(coll, 0.0)
+    for ring in ([(0, 0), (10, 0), (10, 6), (0, 6)], [(0, 0), (0, 6), (10, 6), (10, 0)]):      # either way round
+        bm = read(S.sweep("cornice", ring, [(0.0, 3.0), (0.5, 3.0), (0.5, 3.2), (0.0, 3.2)], bpy.data.materials.new("lime")))
+        assert all(len(e.link_faces) == 2 for e in bm.edges)
+        assert abs(bm.calc_volume(signed=True) - 0.2 * (11 * 7 - 10 * 6)) < 1e-4, bm.calc_volume(signed=True)
 
 
 def test_only_a_hero_ships_normals():

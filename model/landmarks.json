@@ -697,6 +697,7 @@
   },
   "baguio-city-hall": {
     "tier": 2,
+    "hero": true,
     "scope": "The City Hall building on its OSM outline with dark-green hip roofs, the four-column portico and stair, and the clock tower.",
     "osm_ids": [
       "way/43615687"
@@ -9805,6 +9806,7 @@
   },
   "the-mansion": {
     "tier": 2,
+    "hero": true,
     "scope": "The Mansion House (H plan, arcade, green hip roof, parapeted wings), its front lawn, and the wrought-iron main gate up the axis.",
     "osm_ids": [
       "way/43615594"

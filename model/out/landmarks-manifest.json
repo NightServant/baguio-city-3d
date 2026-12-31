@@ -28,13 +28,13 @@
       "slug": "baguio-city-hall",
       "lng": 120.591335,
       "lat": 16.413792,
-      "url": "/models/landmarks/baguio-city-hall.f2c171c8.glb",
+      "url": "/models/landmarks/baguio-city-hall.2ff430a0.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 762,
-      "bytes": 15372,
-      "geometryBytes": 13090,
-      "sha256": "f2c171c8feade9659db8f1049f2566e8b55e2921819d191f3ffb14ca69452898"
+      "triangles": 6932,
+      "bytes": 70396,
+      "geometryBytes": 67214,
+      "sha256": "2ff430a07423bebb935c003d0ab3bc4526de679e675d7792cf9906d15814ba03"
     },
     {
       "slug": "baguio-museum",
