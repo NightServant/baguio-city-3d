@@ -40,9 +40,11 @@ const PLACE = `#include <begin_vertex>
     vPosL = mat3(stand) * transformed;
     vPosM = stand[3].xyz + vPosL;
   }`;
-// gPhoto: how much of this pixel is the photograph, gPhotoRgb (imageryAtlas.ts IMAGERY_APPLY).
+// gPhoto: how much of this pixel is the photograph, gPhotoRgb (imageryAtlas.ts IMAGERY_APPLY); gShade: the light the
+// shadows on the ground leave it (shadowPicture.ts withShade).
 const PARS = `
 float gPhoto = 0.0;
+float gShade = 1.0;
 vec3 gPhotoRgb = vec3(0.0);
 uniform vec4 uHaze;
 uniform vec3 uHazeFog;
@@ -55,6 +57,7 @@ const TONE = `
   gl_FragColor.rgb = mix(gl_FragColor.rgb, gPhotoRgb, gPhoto);
 `;
 const HAZE = `
+  gl_FragColor.rgb *= gShade;
   if (uHaze.z > 0.0) {
     float w = 1.0 / gl_FragCoord.w;
     float d = uHaze.y * (w - uHaze.x) / ((uHaze.y - uHaze.x) * w);

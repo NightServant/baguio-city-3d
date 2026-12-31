@@ -7,6 +7,7 @@
 import type { CanvasTexture, Material, MeshStandardMaterial } from "three";
 import { IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
 import { ORIGIN, originMatrix } from "@/lib/map/modelTransform";
+import { withShade } from "./shadowPicture";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
@@ -130,16 +131,17 @@ export function withImageryUniforms(sh: { uniforms: Record<string, unknown> }) {
   Object.assign(sh.uniforms, imageryUniforms);
 }
 
-/** A landmark's ground material (lawn, paving, a field): the photograph wherever the texture covers it. */
+/** A landmark's ground material (lawn, paving, a field) or a district's roofs: the photograph wherever the texture covers it. */
 export function imageryGround(m: Material) {
-  const s = m as MeshStandardMaterial;
+  const s = m as MeshStandardMaterial, onGround = !isRoof(m.name);
   s.onBeforeCompile = (sh) => {
     withImageryUniforms(sh);
+    if (onGround) withShade(sh);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${IMAGERY_PARS}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${IMAGERY_APPLY("1.0")}`);
   };
-  s.customProgramCacheKey = () => "imagery-ground";
+  s.customProgramCacheKey = () => (onGround ? "imagery-ground" : "imagery-roof");
   s.needsUpdate = true;
 }
 
@@ -148,3 +150,4 @@ export function imageryGround(m: Material) {
 // SM's roof garden (modelled after the owner's photos).
 const GROUND_MATERIAL = /^MAT_.*_(lawn|garden|paved|plaza|playground|grass|pave|field|pitch|track|roof_photo)$|^MAT_(burnham|baguio_athletic_bowl|burnham_park_\w+)_wood$/;
 export const isGroundMaterial = (name: string) => GROUND_MATERIAL.test(name) && !name.startsWith("MAT_sm_");
+export const isRoof = (name: string) => name.endsWith("_roof_photo");

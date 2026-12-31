@@ -183,7 +183,7 @@ def _kind(mat):
     if b.inputs["Metallic"].default_value > 0 or b.inputs["Alpha"].default_value < 1 or mat.name.endswith("_water"):
         return None
     if GROUND.match(mat.name) and not mat.name.startswith("MAT_sm_"):
-        return "paved"
+        return "roof_photo" if mat.name.endswith("_roof_photo") else "paved"
     return "gloss" if b.inputs["Roughness"].default_value < 0.5 else "matte"
 
 
@@ -203,7 +203,7 @@ def _shared(name, roughness):
 
 def merge_materials(coll):
     """One draw for all plain colours: they move into the vertices, and the parts share MAT_<slug>_matte, _gloss (glass)
-    and _paved (photo ground). Returns (materials before, after)."""
+    _paved (photo ground) and _roof_photo (a district's roofs, where no shadow of the ground falls). Returns (materials before, after)."""
     key = coll.name.removeprefix("LM_").replace("-", "_")
     obs = _parts(coll)
     for me in {ob.data for ob in obs}:                               # a mesh another landmark uses too: work on a copy

@@ -23,7 +23,8 @@ for (const theme of ["light", "dark"]) {
         return x.getImageData(0, 0, 640, 400).data;
       };
       const on = shot();
-      map.setLayoutProperty("model-3d", "visibility", "none");
+      // the shadows go too: the ground under a roof lies in the building's own
+      for (const id of ["model-3d", "model-shadows"]) map.setLayoutProperty(id, "visibility", "none");
       const bare = shot();
       const d: number[][] = [[], [], []];
       for (let i = 0; i < on.length; i += 4) {

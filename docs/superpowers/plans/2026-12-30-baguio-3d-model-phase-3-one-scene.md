@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** [Phase 2](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md). **Next:** Phases [4](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md), [5](2026-12-30-baguio-3d-model-phase-5-glow.md) and [6](2026-12-30-baguio-3d-model-phase-6-motion.md), in any order.
+**Status:** done 2026-12-31. **Needs:** [Phase 2](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md). **Next:** Phases [4](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md), [5](2026-12-30-baguio-3d-model-phase-5-glow.md) and [6](2026-12-30-baguio-3d-model-phase-6-motion.md), in any order.
 
 **Goal:** halve the work of drawing a street, and give buildings and trees shadows on the ground.
 

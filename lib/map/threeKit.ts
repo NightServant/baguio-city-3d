@@ -2,8 +2,9 @@
 // namespace, so the bundler drops the parts of three the layer never uses (contract C6: 3D runtime <= 180 KiB gzip;
 // the namespace import measured about 205 KiB, M7 2026-10-06).
 export {
-  ACESFilmicToneMapping, BatchedMesh, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DirectionalLight, DoubleSide, FrontSide, Group,
-  HemisphereLight, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NearestFilter, Quaternion, RepeatWrapping, Scene,
-  SRGBColorSpace, Texture, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, BatchedMesh, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, DepthTexture, DirectionalLight,
+  DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Quaternion, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderMaterial, SRGBColorSpace,
+  Texture, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 export { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";

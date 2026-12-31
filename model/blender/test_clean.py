@@ -172,6 +172,16 @@ def test_textured_metal_and_photo_ground_materials_stay():
     assert names[2:] == ["MAT_yard_paved", "MAT_yard_paved", "MAT_yard_matte"], names   # both show the photograph
 
 
+def test_photo_roofs_stay_apart_from_photo_ground():
+    coll, ob = scene("LM_block", [square(0, 0), square(2, 1)], mats=("yard", "roof"))
+    for m, n in zip(ob.data.materials, ("MAT_block_plaza", "MAT_block_roof_photo")):
+        m.name = n
+        paint(m, (0.5, 0.5, 0.5))
+    merge_materials(coll)
+    names = [ob.data.materials[p.material_index].name for p in ob.data.polygons]
+    assert names == ["MAT_block_paved", "MAT_block_roof_photo"], names   # shadows fall on the ground, not on roofs
+
+
 def test_water_keeps_its_name():
     coll, ob = scene("LM_lake", [square(0, 0), square(2, 1)], mats=("water", "stone"))
     ob.data.materials[0].name = "MAT_lake_water"

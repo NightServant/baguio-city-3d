@@ -11,13 +11,16 @@ import type { BufferGeometry, Camera, DirectionalLight, Group, HemisphereLight, 
 import { Batch } from "@/lib/map/batch";
 import { readGlb, type Part, type PartMaterial } from "@/lib/map/glb";
 import { landmarksInReach } from "@/lib/map/landmarks";
+import { pictureArea } from "@/lib/map/shadow";
 import { cameraReach, seesBuildings, seesDetail } from "@/lib/map/lod";
 import { mapQuality } from "@/lib/map/quality";
 import { DAY, NIGHT, rimDirection, SUN, toModel } from "@/lib/map/light";
-import { originMatrix, sceneMatrix } from "@/lib/map/modelTransform";
+import { originMatrix, sceneMatrix, scenePoint } from "@/lib/map/modelTransform";
 import { useMapStore } from "@/stores/useMapStore";
 import { finishMaterial, placeEye, placeHaze } from "./finish";
-import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
+import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
+import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
+import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
 import { isTornDown } from "./teardown";
 
 const LAYER_ID = "model-3d";
@@ -199,6 +202,7 @@ function roadMaterial(m: MeshStandardMaterial) {
   m.flatShading = true;
   m.onBeforeCompile = (sh) => {
     withSurfaces(sh);
+    withShade(sh);
     // paint wins its few centimetres over the asphalt at any distance: a small depth bias toward the camera
     sh.vertexShader = UP_VERTEX(sh.vertexShader).replace(
       "#include <project_vertex>",
@@ -333,12 +337,13 @@ interface World {
   landmarks: Map<string, Landmark>; // in the order they were last hidden or added
   tiles: Set<string>; // the tiles the view wants now, by batch and address
   flora: Group | null;
+  version: number; // changes with what stands in the scene, for the shadows
 }
 let world: World | null = null;
 function getWorld(k: Kit): World {
   if (world) return world;
   const w: World = { scene: new k.Scene(), sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
-    batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null };
+    batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, version: 0 };
   w.key.position.set(...toModel(SUN.azimuthDeg, SUN.altitudeDeg));
   w.scene.add(w.sky, w.key, w.rim); // render() sets their light by theme
   return (world = w);
@@ -360,10 +365,11 @@ const ROOM = {
   road: { vertices: 1 << 19, indices: 1 << 20, copies: 256 },
   landmark: { vertices: 1 << 15, indices: 1 << 16, copies: 256 },
 };
-function batchOf(k: Kit, w: World, key: string, room: keyof typeof ROOM, make: () => MeshStandardMaterial) {
+function batchOf(k: Kit, w: World, key: string, room: keyof typeof ROOM, casts: boolean, make: () => MeshStandardMaterial) {
   let b = w.batches.get(key);
   if (!b) {
     b = new Batch(k, make(), ROOM[room], room === "landmark" ? (slug) => forget(w, slug) : undefined);
+    if (casts) b.mesh.layers.enable(CASTS);
     w.batches.set(key, b);
     w.scene.add(b.mesh);
   }
@@ -392,20 +398,21 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
   const plain = new Map<Batch, Part[]>();
   const nowhere = new k.Matrix4().makeScale(0, 0, 0); // until stand() knows the ground under it
   for (const p of parts) {
-    const m = p.material, patch = isGroundMaterial(m.name) ? imageryGround : undefined;
+    const m = p.material, patch = isGroundMaterial(m.name) ? imageryGround : undefined, casts = !patch || isRoof(m.name);
     if (m.map) {
       const mat = material(k, m, painted(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
       if (many) p.matrices.forEach((x, i) => (mesh as InstancedMesh).setMatrixAt(i, x));
       mesh.matrixAutoUpdate = false;
       mesh.visible = false;
+      if (casts) mesh.layers.enable(CASTS);
       l.meshes.push({ mesh, local: many ? new k.Matrix4() : p.matrices[0] });
       w.scene.add(mesh);
       continue;
     }
     // a tenth of roughness either way can't be seen, and lets the landmarks share their draw calls
     const roughness = Math.round(m.roughness * 10) / 10;
-    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, !!patch, painted(p), m.color].join(), "landmark", () => material(k, m, painted(p), patch, roughness));
+    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, !!patch, casts, painted(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), patch, roughness));
     plain.set(b, [...(plain.get(b) ?? []), p]);
   }
   for (const [b, ps] of plain) {
@@ -416,6 +423,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
 
 function showLandmark(w: World, l: Landmark, on: boolean) {
   l.on = on;
+  w.version++;
   for (const b of l.batches) b.show(l.entry.slug, on);
   for (const { mesh } of l.meshes) mesh.visible = on && l.ground != null;
   if (on) return;
@@ -431,6 +439,7 @@ function stand(k: Kit, w: World, map: MapLibreMap) {
     const ground = map.queryTerrainElevation([lng, lat]);
     if (ground == null || (l.ground != null && Math.abs(ground - l.ground) < 0.01)) continue; // no terrain yet: try again next frame
     l.ground = ground;
+    w.version++;
     const place = new k.Matrix4().fromArray(sceneMatrix({ lng, lat, rotationDeg }, ground + altitudeM));
     for (const b of l.batches) b.place(slug, place);
     for (const { mesh, local } of l.meshes) {
@@ -459,8 +468,13 @@ function load(k: Kit, url: string) {
 // This frame's load (C6), for development, the reference views and the budget tests (?quality= in the address).
 const reportsLoad = () => process.env.NODE_ENV !== "production" || new URLSearchParams(window.location.search).has("quality");
 
-function createLayer(map: MapLibreMap, k: Kit, w: World): CustomLayerInterface {
+const SHADOWS_EVERY_MS = 400; // while models stream in
+
+function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInterface): CustomLayerInterface {
   let renderer: WebGLRenderer | null = null;
+  let picture: ShadowPicture | null = null;
+  let drawn = ""; // what the shadow picture shows
+  let next = 0, waiting: ReturnType<typeof setTimeout> | undefined;
   const camera: Camera = new k.Camera();
   const origin = new k.Matrix4().fromArray(originMatrix());
   const back = new k.Matrix4();
@@ -474,10 +488,38 @@ function createLayer(map: MapLibreMap, k: Kit, w: World): CustomLayerInterface {
       renderer.toneMapping = k.ACESFilmicToneMapping;
       renderer.autoClear = false;
       setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
+      picture = new ShadowPicture(k, renderer, mapQuality() === "full");
     },
     onRemove() {
+      clearTimeout(waiting);
+      picture?.dispose();
+      picture = null;
       renderer?.dispose();
       renderer = null;
+    },
+    // The shadows on the ground, drawn again once the view rests on something else (shadowPicture.ts).
+    prerender(_gl, { renderTerrainHeightMap }) {
+      const on = map.getZoom() >= NEAR_ZOOM;
+      if (darken(on, document.documentElement.dataset.theme === "dark")) repaint();
+      if (!on || !picture || !renderTerrainHeightMap || map.isMoving()) return;
+      const lens = lensOf(map), c = map.getCenter(), [x, , z] = scenePoint(c.lng, c.lat, 0);
+      // the camera stands behind the centre, and sees further past it than before it
+      const area = pictureArea({ x: x + lens.east * 0.6, z: z - lens.north * 0.6 }, 1.15 * Math.hypot(lens.upM, lens.backM));
+      const want = [w.version, area.x, area.z, area.r].join();
+      if (want === drawn) return;
+      const wait = next - performance.now();
+      if (wait > 0) {
+        waiting ??= setTimeout(() => { waiting = undefined; map.triggerRepaint(); }, wait);
+        return;
+      }
+      picture.draw(w.scene, area, map.getCenterElevation(), renderTerrainHeightMap);
+      drawn = want;
+      next = performance.now() + SHADOWS_EVERY_MS;
+      repaint();
+      function repaint() {
+        shadow.terrainTileRevision!++;
+        map.triggerRepaint();
+      }
     },
     render(_gl, options) {
       if (!renderer) return;
@@ -519,12 +561,23 @@ export function useModelLayer(map: MapLibreMap) {
     let layerAdded = false;
     let kitLoaded: Kit | null = null;
 
+    function addLayers(k: Kit) {
+      const shadow = createShadowLayer();
+      // over all that MapLibre paints on the terrain, under its first name: between two names it would drape the terrain twice
+      const above = map.getStyle().layers.find((l) => l.type === "symbol" && l.layout?.visibility !== "none")?.id;
+      map.addLayer(shadow, above);
+      map.addLayer(createLayer(map, k, getWorld(k), shadow));
+    }
+    const removeLayers = () => {
+      for (const id of [LAYER_ID, SHADOW_LAYER_ID]) if (map.getLayer(id)) map.removeLayer(id);
+    };
+
     /** Put the layer on the map, once there is something to draw. */
     function present(k: Kit) {
       kitLoaded = k;
       if (!layerAdded) {
         try {
-          map.addLayer(createLayer(map, k, getWorld(k)));
+          addLayers(k);
           layerAdded = true;
         } catch {
           return; // style mid-swap; the remount on the next styleGeneration re-adds it
@@ -552,12 +605,13 @@ export function useModelLayer(map: MapLibreMap) {
       if (!w.batches.get(kind)?.has(key)) {
         const parts = await load(k, url);
         if (!parts || cancelled || isTornDown(map)) return;
-        const b = batchOf(k, w, kind, kind, () => material(k, parts[0].material, true, kind === "road" ? roadMaterial : massingMaterial));
+        const b = batchOf(k, w, kind, kind, kind === "massing", () => material(k, parts[0].material, true, kind === "road" ? roadMaterial : massingMaterial));
         if (!b.has(key)) b.add(key, parts, new k.Matrix4().fromArray(sceneMatrix({ lng: t.anchor[0], lat: t.anchor[1], rotationDeg: 0 }, 0)));
       }
       if (cancelled || isTornDown(map)) return;
       const b = w.batches.get(kind)!, on = w.tiles.has(key);
       b.show(key, on);
+      w.version++;
       if (on && t.far) b.show(`road:${url === t.url ? farUrl(t) : t.url}`, false); // the tile's other version, the moment this one can take over
       present(k);
       if (kind === "massing" && map.getLayer(BASEMAP_BUILDINGS)) map.setLayoutProperty(BASEMAP_BUILDINGS, "visibility", "none");
@@ -642,6 +696,7 @@ export function useModelLayer(map: MapLibreMap) {
         }
         m.instanceColor = new k.InstancedBufferAttribute(col, 3);
         m.frustumCulled = false; // one mesh spans the whole reach; the tiles out of view were skipped above
+        m.layers.enable(CASTS);
         group.add(m);
       });
       drop();
@@ -658,6 +713,7 @@ export function useModelLayer(map: MapLibreMap) {
       group.matrix.fromArray(sceneMatrix({ lng: c.lng, lat: c.lat, rotationDeg: 0, webMercator: true }, 0));
       group.matrixWorldNeedsUpdate = true;
       w.flora = group;
+      w.version++;
       w.scene.add(group);
       present(k);
     }
@@ -716,6 +772,7 @@ export function useModelLayer(map: MapLibreMap) {
       // only now: the old detail level stays up until the new one is in, so zooming past 15 never empties the streets
       w.batches.get("massing")?.only(w.tiles);
       w.batches.get("road")?.only(w.tiles);
+      w.version++;
       map.triggerRepaint();
     }
 
@@ -726,9 +783,9 @@ export function useModelLayer(map: MapLibreMap) {
     const onRestored = () =>
       requestAnimationFrame(() => {
         if (!kitLoaded || cancelled || isTornDown(map)) return;
-        if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
+        removeLayers();
         try {
-          map.addLayer(createLayer(map, kitLoaded, getWorld(kitLoaded)));
+          addLayers(kitLoaded);
         } catch {
           layerAdded = false; // style mid-swap; the next show() re-adds it
         }
@@ -751,7 +808,7 @@ export function useModelLayer(map: MapLibreMap) {
       if (isTornDown(map)) return;
       map.off("moveend", update);
       map.off("webglcontextrestored", onRestored);
-      if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
+      removeLayers();
     };
   }, [map]);
 }

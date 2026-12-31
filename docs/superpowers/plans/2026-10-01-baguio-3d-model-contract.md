@@ -35,6 +35,8 @@ Why not UTM 51N (the spec's choice): measured 1 Oct 2026 with pyproj, UTM 51N's 
 - Runtime placement (amended 1 Oct, M3): anchor = the footprint centroid (`anchor` in `model/landmarks.json`, published in `public/models/landmarks/index.json`), not the destination pin, which can be tens of metres off the building. Altitude = `map.queryTerrainElevation(lngLat)` (already exaggerated) + `altitude_m`. Scale = `meterInMercatorCoordinateUnits()` on all three axes. **Amended 6 Oct (owner: "scale down the buildings to its original size"):** Z was × `exaggeration`, which drew every model 1.35 times too tall. Models now keep true heights; the exaggeration is baked into their ground fit instead (`lm_common.EXAG`, read from `TERRAIN_EXAGGERATION` in `lib/map/sources.ts`, multiplies `rel_ground`), so ground-hugging parts still meet the stretched terrain. Changing that constant means rebuilding the models. Heading = `rotation_deg`, degrees clockwise from north about up. It is **0 by construction**: footprints are authored in place in the model frame, whose +Y is true north within 0.04° (C1).
 - The app renders from `public/models/landmarks/index.json`. The `landmarks` table mirrors it for API consumers (`mesh_url`, `mesh_scale = 1`, `rotation_deg = 0`, `altitude_m = 0` unless a model deliberately sits above ground). Both are generated from `model/out/landmarks-manifest.json`, so they can't drift.
 
+- **Materials (amended 31 Dec 2026, masterplan Phases 2 and 3):** a landmark's plain colours live in its vertices, in up to four shared materials: `_matte`, `_gloss`, `_paved` (ground that shows the photograph and takes shadows) and `_roof_photo` (roofs that show it). Hero landmarks may ship normals.
+
 **Building massing tiles** — streamed by viewport.
 - Coordinates: tile-local metres east/north of the tile's anchor (its centre lng/lat), computed through `LOCAL_TM` minus the anchor's TM coordinates. Within a tile, TM axes match true east/north to 0.04°.
 - Z is **absolute metres above sea level on the app's own Terrarium surface** (the DEM the map renders), not Copernicus. A building's base = the minimum Terrarium z15 elevation at its footprint vertices minus a skirt (size set by M5 from measurement), so it meets the rendered slope with no gap.
@@ -59,6 +61,7 @@ Why the two use different terrain sources: landmarks are single points and the s
 | Uncompressed exports | `model/data/out/<name>.raw.glb`, the exporter's output before gltfpack. Blender can't re-import meshopt GLBs (verified RuntimeError), so this is the copy to re-open | no |
 | Landmark GLBs | `public/models/landmarks/<slug>.<hash8>.glb` | yes |
 | Building tiles | `public/models/buildings/<tileId>.<hash8>.glb` | yes |
+| Road tiles (31 Dec 2026) | `public/models/roads/<tileId>.<hash8>.glb`, and `far-<tileId>.<hash8>.glb`, the pavements alone for where paint is under a pixel; `index.json` lists both | yes |
 | Tile index | `public/models/buildings/index.json` (tile id, anchor, bbox, url, bytes, triangles) | yes |
 | Landmark registry and research sheets | `model/landmarks.json` (all 22: tier, scope, OSM ids, anchor, exclusion, status), `model/landmarks/<slug>.md` | yes |
 | Landmark index (what the app loads) | `public/models/landmarks/index.json` | yes |
@@ -72,13 +75,17 @@ Why the two use different terrain sources: landmarks are single points and the s
 
 - One MapLibre custom layer, id `model-3d`, file `components/map/layers/ModelLayer.ts`, renders both landmarks and building tiles with one three.js renderer sharing MapLibre's GL context (`renderingMode: "3d"`, so it depth-tests against terrain).
 - Each model (and, from M5, each tile) is drawn with its own projection matrix = MapLibre's `defaultProjectionData.mainMatrix` (Mercator [0..1] → clip, float64; amended 2 Oct: `modelViewProjectionMatrix` is in world pixels in MapLibre 5) × the model matrix, multiplied in JS doubles (`lib/map/modelTransform.ts`). A float32 GPU matrix can't hold a Mercator offset to the metre, so the offset never goes into an object matrix.
+- **Amended 31 Dec 2026 (masterplan Phase 3):** everything stands in one scene around a fixed origin, the city centre (`ORIGIN` in `lib/map/modelTransform.ts`), in metres: x east, y up from sea level, z south. The one projection is `mainMatrix` × `originMatrix()`, still multiplied in JS doubles. Eight kilometres out, a float32 still holds a millimetre, so the origin never moves. Shapes of one material share a draw call (`lib/map/batch.ts`), and files are read by our own reader (`lib/map/glb.ts`), which takes only what this project ships.
+- **A second layer, `model-shadows` (31 Dec 2026),** paints the models' shadows into the terrain tiles, directly under the map's first name. It uses MapLibre's experimental `renderToTerrainTile`, so `maplibre-gl` is pinned to an exact version and every update re-runs `tests/e2e/shadows.spec.ts`.
 - Installed from a `MapLayers` hook so it remounts on every `styleGeneration` (spec addendum 24 Sep, item 2). It never caches an altitude across a style swap.
 - **three.js, its loaders and any model file load only after the map's first `idle`, or 10 s after the model layer first mounts, whichever comes first** (amended 2 Oct, M3: on a 6 KB/s link idle took 55 s alone and over 120 s under load, so a visitor who keeps panning might never see a model). Nothing 3D on the first load of `/map` (1 Oct budget). This replaces the spec's "only when the first destination sheet opens" (§9), which predates building tiles.
 - Decoders: meshopt (`EXT_meshopt_compression`). KTX2/Basis only if M7 measures that it pays for its transcoder. The CSP gains exactly what these need (`'wasm-unsafe-eval'` in `script-src`; `worker-src` already has `blob:`).
 
-## C6. Budgets (from the 1 Oct addendum, unchanged)
+## C6. Budgets (from the 1 Oct addendum)
 
-0 bytes of 3D on `/map` first load · runtime ≤ 180 KiB · tile ≤ 100 KiB · default view ≤ 1 MiB · landmark ≤ 150 KiB with textures (tier-1 geometry ≤ 60 KiB) · session ≤ 10 MiB (raised from 6 MiB by the owner on 2026-10-08, with the performance budgets unchanged: city-wide sidewalks, centre islands, people, districts and hotels) · ≥ 30 fps on a Galaxy A51-class phone, starting knobs ≤ 500k triangles and ≤ 100 draw calls. All sizes compressed, over the wire.
+0 bytes of 3D on `/map` first load · runtime ≤ 180 KiB · tile ≤ 100 KiB · default view ≤ 1 MiB · landmark ≤ 150 KiB with textures (tier-1 geometry ≤ 60 KiB) · session ≤ 10 MiB (raised from 6 MiB by the owner on 2026-10-08, with the performance budgets unchanged: city-wide sidewalks, centre islands, people, districts and hotels) · ≥ 30 fps on the light profile (31 Dec 2026: phones draw no 3D, so the Galaxy A51-class phone no longer applies), starting knobs ≤ 500k triangles and ≤ 100 draw calls. All sizes compressed, over the wire.
+
+**Street views, added 31 Dec 2026** (Session Road and Burnham Park, `tests/e2e/street-budget.spec.ts`): ≤ 200 calls and ≤ 500,000 triangles on full; ≤ 120 calls and ≤ 300,000 triangles on light.
 
 A unit test (M3 creates it, every later milestone keeps it green) reads `public/models/**` and fails on any per-file budget breach.
 
