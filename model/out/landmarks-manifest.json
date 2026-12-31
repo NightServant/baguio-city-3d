@@ -784,13 +784,13 @@
       "slug": "the-mansion",
       "lng": 120.621522,
       "lat": 16.412366,
-      "url": "/models/landmarks/the-mansion.b4b6c2ea.glb",
+      "url": "/models/landmarks/the-mansion.2239ddf5.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 2294,
-      "bytes": 20088,
-      "geometryBytes": 18086,
-      "sha256": "b4b6c2eae9ab0d5c58028dd1c62a04f89e729bcc936322e74dbbb290a6219dbd"
+      "triangles": 9206,
+      "bytes": 85336,
+      "geometryBytes": 82434,
+      "sha256": "2239ddf535d079dd22fd3a0539bfbf5f4d73d50dd52b327a7f4005de1e4b718d"
     },
     {
       "slug": "wright-park",

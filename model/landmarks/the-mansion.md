@@ -62,3 +62,9 @@ Renders: `model/data/renders/landmarks/the-mansion-{m6,gate}.png`, on the map's 
 Compared with S3, these match: the H plan; the arcade's six round arches with the windows above; the green hip roof; the parapeted wings; the lawn with its red beds and flagpole; the gate's piers, caps, urns and iron arch.
 
 Simplified: the iron scrollwork (shown as plain bars), the "THE MANSION" lawn letters, and the driveway.
+
+## Hero pass (2026-12-31)
+Ships normals; edges rounded by 0.12 m. Rebuilt from S3 on S2's plan, which stays:
+- **Corrected:** the wings have **one** storey (4.4 m to the cornice, then a 0.95 m parapet), not two; the arcade has **nine** arches (2.15 m wide, 3.3 m high), not six, with a balustrade on top; the upper floor is low, stands 3.4 m back and has seven small wide windows; the roof is a gable between white gable ends, not a hip. This replaces the storeys, arches and roof under "Estimates".
+- **Added:** cornices, framed windows with glazing bars on every side (the back and sides aren't in S3: ESTIMATEs), a loggia with doors, steps down to the drive, THE MANSION in white letters on the lawn, flower beds in hedges, the gate's crest, and the Philippine flag, blue side up (2.4 × 1.2 m, ESTIMATE).
+- The flagpole was placed in 2026-10 from S3 alone. In the app it stands in the middle of the oval drive that the satellite photograph shows.
