@@ -1,7 +1,8 @@
 """Mesh audit: what is untidy in the landmark models, per landmark and in all.
 Run: Blender -b model/data/blend/baguio.blend --python model/blender/audit_meshes.py -- [slug ...] [--strict]
 Prints one row per LM_ collection and a total, and writes model/out/mesh-audit.json (the landmarks named, or all).
---strict exits 1 when anything is loose, zero-area or non-manifold (masterplan Phase 2).
+--strict exits 1 when anything is loose, zero-area or non-manifold, or a texture is too soft or too fine for its class
+(SHARP below; masterplan Phase 2).
 
 Per mesh, a mesh counted once for each object that uses it:
   tri, quad, ngon  faces by corner count
@@ -13,6 +14,7 @@ Per mesh, a mesh counted once for each object that uses it:
   px_per_m         per image: 5th, 50th and 95th percentile of sqrt(UV area x image pixels / face area), faces over 0.05 m2"""
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -24,6 +26,9 @@ ROOT = Path(__file__).resolve().parents[2]
 COUNTS = ("objects", "verts", "faces", "tri", "quad", "ngon", "loose", "zero_area", "nonmanifold", "flipped", "doubles")
 STRICT = ("loose", "zero_area", "nonmanifold")
 MIN_AREA, MIN_UV_FACE = 1e-6, 0.05
+# Median pixels per metre by image name, first match. The closest view shows about 28 px a metre at zoom 20 and 56 at 21;
+# beyond 128 is wasted. colormap: a palette of single colours. roof_logo: painted across a whole 43 m roof.
+SHARP = (("colormap|roof_logo", 0, math.inf), ("sign", 24, math.inf), ("field|grass|parking|beds|flowers|rock", 24, 128), ("", 60, 160))
 
 
 def image_of(mat):
@@ -90,6 +95,11 @@ def main(argv):
     if not slugs:
         out.write_text(json.dumps({"total": total, "landmarks": rows}, indent=1, sort_keys=True) + "\n")
     bad = {k: total[k] for k in STRICT if total[k]}
+    for name, r in rows.items():
+        for im, (_, mid, _) in r["px_per_m"].items():
+            _, lo, hi = next(c for c in SHARP if re.search(c[0], im))
+            if not lo <= mid <= hi:
+                bad[f"{name} {im} px/m, wanted {lo} to {hi}"] = mid
     if bad:
         print("AUDIT not clean:", bad)
     return 1 if bad and "--strict" in argv else 0

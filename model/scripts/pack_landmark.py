@@ -20,9 +20,12 @@ PUBLIC = ROOT / "public" / "models" / "landmarks"
 MANIFEST = ROOT / "model" / "out" / "landmarks-manifest.json"
 
 
+def glb_json(data):
+    return json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]])
+
+
 def glb_stats(data):
-    jlen = struct.unpack_from("<I", data, 12)[0]
-    j = json.loads(data[20:20 + jlen])
+    j = glb_json(data)
     tris = 0
     for m in j.get("meshes", []):
         for p in m["primitives"]:
@@ -46,8 +49,10 @@ def main(slug):
     reg = json.loads(LANDMARKS.read_text())[slug]
     raw = DATA / "out" / f"{slug}.raw.glb"
     packed = DATA / "out" / f"{slug}.packed.glb"
-    gltfpack(raw, packed, "-cc", "-mi")  # -mi: repeated assets as GPU instances
+    gltfpack(raw, packed, "-cc", "-mi", "-km")  # -mi: repeated assets as GPU instances; -km: the app finds photo ground by name
     data = packed.read_bytes()
+    lost = {m["name"] for m in glb_json(raw.read_bytes()).get("materials", [])} - {m.get("name") for m in glb_json(data).get("materials", [])}
+    assert not lost, f"{slug}: materials lost in packing: {sorted(lost)}"
     tris, geometry = glb_stats(data)
     whole_cap, geom_cap = BUDGET[reg["tier"]]
     assert len(data) <= whole_cap, f"{slug}: {len(data)} bytes > {whole_cap}"

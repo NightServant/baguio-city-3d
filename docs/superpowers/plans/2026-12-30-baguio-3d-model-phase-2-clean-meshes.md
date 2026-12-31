@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** [Phase 1](2026-12-30-baguio-3d-model-phase-1-light-and-air.md). **Next:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md).
+**Status:** done 2026-12-31. **Needs:** [Phase 1](2026-12-30-baguio-3d-model-phase-1-light-and-air.md). **Next:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md).
 
 **Goal:** tidy the 67 landmark and district models so they draw in fewer steps and can take shadows and bevels later. The map should look the same.
 

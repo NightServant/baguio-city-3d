@@ -16,6 +16,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_clean import clean, merge_materials  # noqa: E402
 from terrain_sample import terrain_z  # noqa: E402
 
 TIER_TRIANGLES = {1: 25_000, 2: 10_000}
@@ -164,13 +165,16 @@ def human_reference(coll, x, y):
 
 def report(slug, coll, depth):
     tier = json.loads((ROOT / "model" / "landmarks.json").read_text())[slug]["tier"]
+    for ob in coll.all_objects:
+        if ob.type == "MESH" and not ob.data.uv_layers and any(m and any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes) for m in ob.data.materials):
+            _face_uvs(ob, 2.0)   # a textured part built without UVs (glTF: TEXCOORD_0 is required, M7 validator)
+    was, now = merge_materials(coll)
+    print("CLEAN", json.dumps({**clean(coll), "materials": [was, now]}))
     dg = bpy.context.evaluated_depsgraph_get()
     tris, zmin = 0, float("inf")
     for ob in coll.all_objects:
         if ob.type != "MESH":
             continue
-        if not ob.data.uv_layers and any(m and any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes) for m in ob.data.materials):
-            _face_uvs(ob, 2.0)   # a textured part built without UVs (glTF: TEXCOORD_0 is required, M7 validator)
         me = ob.evaluated_get(dg).to_mesh()
         me.calc_loop_triangles()
         tris += len(me.loop_triangles)
@@ -251,11 +255,16 @@ def wall_blocks(rgb=(0.925, 0.925, 0.910)):
     return np.array(rgb) * shade
 
 
+def half(rgb):
+    """A pattern at half the size, for tiles of 1 to 1.5 m: 128 px a metre is all the closest view can show."""
+    return (rgb[::2, ::2] + rgb[1::2, ::2] + rgb[::2, 1::2] + rgb[1::2, 1::2]) / 4
+
+
 def corrugated(rgb=(0.77, 0.16, 0.14)):
     """Corrugated metal roofing: 8 ribs per 1 m tile, running down the slope, light weathering."""
     Y, X, grain = _grid()
     rib = 0.90 + 0.14 * np.sin(2 * np.pi * 8 * X)
-    return np.array(rgb) * (rib[..., None] * (1 + 0.025 * grain))
+    return half(np.array(rgb) * (rib[..., None] * (1 + 0.025 * grain)))
 
 
 def fish_scales(rgb=(0.78, 0.17, 0.15)):
@@ -270,7 +279,7 @@ def fish_scales(rgb=(0.78, 0.17, 0.15)):
     shade = np.where(np.abs(cy - edge) < 0.035, 0.52, shade)
     col = np.floor(X * 6 + (row % 2) * 0.5) % 6
     tint = 1 + 0.05 * np.sin(col * 12.9898 + row * 78.233)
-    return np.array(rgb) * ((shade * tint)[..., None] * (1 + 0.02 * grain))
+    return half(np.array(rgb) * ((shade * tint)[..., None] * (1 + 0.02 * grain)))
 
 
 def flagstones(rgb=(0.56, 0.53, 0.49), seed=1950):
@@ -591,13 +600,14 @@ def place(coll, name, mesh, x, y, z, heading_deg=0.0, scale=1.0):
 
 def _face_uvs(ob, tile):
     """Per-face UVs at `tile` m: u runs level along the face, v up it (up a wall, up a roof's slope), so pattern rows stay
-    level and corrugation ribs run down the slope. Meshes that already have UVs keep them."""
+    level and corrugation ribs run down the slope. Faces that already have UVs keep them."""
     from mathutils import Vector
     me = ob.data
-    if me.uv_layers:
-        return
-    layer, mw = me.uv_layers.new(name="UVMap"), ob.matrix_world
+    fresh = not me.uv_layers   # Blender fills a new layer with one whole picture per face: nothing in it is mapped yet
+    layer, mw = me.uv_layers.active or me.uv_layers.new(name="UVMap"), ob.matrix_world
     for poly in me.polygons:
+        if not fresh and len({tuple(layer.data[li].uv) for li in poly.loop_indices}) > 1:   # all corners on one point: never mapped
+            continue
         n = (mw.to_3x3() @ poly.normal).normalized()
         flat = abs(n.z) > 0.95
         t = Vector((1, 0, 0)) if flat else Vector((-n.y, n.x, 0)).normalized()

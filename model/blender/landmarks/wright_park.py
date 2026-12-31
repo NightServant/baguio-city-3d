@@ -29,7 +29,7 @@ def bricks(rgb=(0.58, 0.30, 0.24)):          # [S3] red brick pavers
     return np.where(joint[..., None], np.array((0.72, 0.68, 0.62)), np.array(rgb) * (tint * (1 + 0.03 * grain[..., 0]))[..., None])
 
 
-BRICK = lm.textured("MAT_wright_brick", lm.pattern_image("TEX_wright_brick", bricks()), srgb(148, 80, 64), 0.9)
+BRICK = lm.textured("MAT_wright_brick", lm.pattern_image("TEX_wright_brick", lm.half(bricks())), srgb(148, 80, 64), 0.9)
 WATER = lm.material("MAT_wright_water", srgb(54, 110, 104), 0.15)       # [S3] green-tinted still water
 RIM = lm.material("MAT_wright_rim", srgb(196, 192, 182), 0.85)           # [S3] pale concrete rim and weirs
 GRASS = lm.material("MAT_wright_grass", srgb(98, 142, 62), 0.95)

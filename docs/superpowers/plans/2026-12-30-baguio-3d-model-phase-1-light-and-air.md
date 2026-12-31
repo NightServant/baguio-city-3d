@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** [Phase 0](2026-12-30-baguio-3d-model-phase-0-baseline.md). **Next:** [Phase 2](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md).
+**Status:** done 2026-12-31. **Needs:** [Phase 0](2026-12-30-baguio-3d-model-phase-0-baseline.md). **Next:** [Phase 2](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md).
 
 **Goal:** make the models look lit by the same sun, and standing in the same air, as the satellite photo under them.
 

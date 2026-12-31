@@ -29,7 +29,7 @@ def planks(rgb=(0.36, 0.33, 0.30)):            # [S3] dark grey-brown vertical p
     return np.where(batten[..., None], np.array(rgb) * 0.6, np.array(rgb) * (tint * (1 + 0.03 * grain[..., 0]))[..., None])
 
 
-WALL = lm.textured("MAT_museum_planks", lm.pattern_image("TEX_museum_planks", planks()), srgb(94, 86, 78), 0.85)
+WALL = lm.textured("MAT_museum_planks", lm.pattern_image("TEX_museum_planks", lm.half(planks())), srgb(94, 86, 78), 0.85)
 ROOF = lm.material("MAT_museum_roof", srgb(150, 150, 140), 0.5)          # [S3] grey-silver metal roof
 STONE = lm.material("MAT_museum_stone", srgb(118, 116, 110), 0.95)       # [S3] rough grey stone pillars and base
 CREAM = lm.material("MAT_museum_cream", srgb(222, 210, 170), 0.7)        # [S3] the name band and trim

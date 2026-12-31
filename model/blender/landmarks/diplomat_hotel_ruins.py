@@ -75,6 +75,8 @@ for name, items in groups.items():                # one mesh per material: fewer
             for i in range(n):
                 j = (i + 1) % n
                 f = bm.faces.new((b_lp[i], b_lp[j], t_lp[j], t_lp[i]))
+                if mat is ROOF:
+                    continue                                 # lm.detail maps the roof at its own 1 m ribs
                 L = (b_lp[j].co - b_lp[i].co).length
                 s0 = (b_lp[i].co.x + b_lp[i].co.y) / 3.0
                 for lp_, (u, v) in zip(f.loops, ((s0, z0 / 3.0), (s0 + L / 3.0, z0 / 3.0), (s0 + L / 3.0, z1 / 3.0), (s0, z1 / 3.0))):
@@ -84,7 +86,10 @@ for name, items in groups.items():                # one mesh per material: fewer
     bm.to_mesh(me)
     bm.free()
     me.materials.append(items[0][1])
-    coll.objects.link(bpy.data.objects.new(f"{SLUG}_{name}", me))
+    ob = bpy.data.objects.new(f"{SLUG}_{name}", me)
+    coll.objects.link(ob)
+    if items[0][1] is WALL:
+        lm._face_uvs(ob, 3.0)                         # the walls' flat tops
 
 # Pines on the hilltop round the building [S3], clear of its outline
 n = 0

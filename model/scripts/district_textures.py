@@ -9,7 +9,7 @@
 - model/data/district/shopfront.png: one bay of a ground-floor shop, 3.4 by 3.6 m: glazing, mullions, a door, the
   shutter box and the kick plate;
 - model/data/landmarks/<slug>/signs.png and signs.json: every sign of a district in a 1024 x 1024 atlas of 256 x 64
-  cells, its name in its colours (district.json: plain lettering, no logos).
+  cells (512 x 128 for 16 signs or fewer, 1024 x 256 for 4 or fewer), its name in its colours (district.json: plain lettering, no logos).
 Run: uv run model/scripts/district_textures.py [slug ...] (default: every district in model/landmarks.json)"""
 import json
 import sys
@@ -21,7 +21,7 @@ from common import DATA, LANDMARKS, LM_DATA
 
 OUT = DATA / "district"
 S = 256
-CELL_W, CELL_H, COLS, ROWS = 256, 64, 4, 16
+CELL_W, CELL_H, COLS, ROWS = 256, 64, 4, 16             # the smallest cells
 
 
 def wall(seed):
@@ -80,11 +80,11 @@ def shopfront():
     img.save(OUT / "shopfront.png", optimize=True)
 
 
-def fit(d, text, w, h):
-    size = h - 18
+def fit(d, text, w, h, k):
+    size = h - 18 * k
     while size > 10:
         f = ImageFont.load_default(size=size)
-        if d.textlength(text, font=f) <= w - 20:
+        if d.textlength(text, font=f) <= w - 20 * k:
             return f
         size -= 2
     return ImageFont.load_default(size=10)
@@ -92,22 +92,25 @@ def fit(d, text, w, h):
 
 def signs(slug):
     dist = json.loads((LM_DATA / slug / "district.json").read_text())
-    atlas = Image.new("RGB", (COLS * CELL_W, ROWS * CELL_H), (240, 240, 236))
+    n = sum(len(b["signs"]) for b in dist["buildings"])
+    z = 4 if n <= 4 else 2 if n <= 16 else 1                           # how many times larger than the smallest
+    cw, ch, cols, rows = CELL_W * z, CELL_H * z, COLS // z, ROWS // z
+    atlas = Image.new("RGB", (cols * cw, rows * ch), (240, 240, 236))
     d = ImageDraw.Draw(atlas)
     cells, k = {}, 0
     for b in dist["buildings"]:
         for j, s in enumerate(b["signs"]):
-            if k >= COLS * ROWS:
+            if k >= cols * rows:
                 break
-            x, y = (k % COLS) * CELL_W, (k // COLS) * CELL_H
-            d.rectangle([x, y, x + CELL_W - 1, y + CELL_H - 1], fill=tuple(s["bg"]))
-            d.rectangle([x + 3, y + 3, x + CELL_W - 4, y + CELL_H - 4], outline=tuple(s["fg"]), width=2)
+            x, y = (k % cols) * cw, (k // cols) * ch
+            d.rectangle([x, y, x + cw - 1, y + ch - 1], fill=tuple(s["bg"]))
+            d.rectangle([x + 3 * z, y + 3 * z, x + cw - 3 * z - 1, y + ch - 3 * z - 1], outline=tuple(s["fg"]), width=2 * z)
             text = s["text"].upper() if len(s["text"]) <= 14 else s["text"]
-            d.text((x + CELL_W / 2, y + CELL_H / 2), text, fill=tuple(s["fg"]), font=fit(d, text, CELL_W, CELL_H), anchor="mm")
+            d.text((x + cw / 2, y + ch / 2), text, fill=tuple(s["fg"]), font=fit(d, text, cw, ch, z), anchor="mm")
             cells[f"{b['id']}#{j}"] = k
             k += 1
     atlas.save(LM_DATA / slug / "signs.png", optimize=True)
-    (LM_DATA / slug / "signs.json").write_text(json.dumps({"cols": COLS, "rows": ROWS, "cells": cells}) + "\n")
+    (LM_DATA / slug / "signs.json").write_text(json.dumps({"cols": cols, "rows": rows, "cells": cells}) + "\n")
     return k
 
 
