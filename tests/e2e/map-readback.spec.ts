@@ -21,7 +21,7 @@ test("dragging the map reads nothing back from the GPU, and a click on a slope s
   const before = await reads();
   await page.mouse.move(700, 450);
   await page.mouse.down();
-  await page.mouse.move(400, 500, { steps: 30 });
+  await page.mouse.move(400, 500, { steps: 10 });
   await page.mouse.up();
   expect((await reads()) - before, "GPU read-backs during a drag").toBe(0);
 

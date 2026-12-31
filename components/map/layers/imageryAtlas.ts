@@ -5,7 +5,7 @@
 // Unlit, toned like the map's own imagery layer (basemapTheme.ts), so a model's roof or lawn shows the same photograph
 // as the ground around it. Outside the texture, or before a tile arrives, a surface keeps its own colour.
 import type { CanvasTexture, Material, MeshStandardMaterial } from "three";
-import { IMAGERY_SOURCE } from "@/lib/map/sources";
+import { IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
 import { tmScale, WEB_MERCATOR_SCALE } from "@/lib/map/modelTransform";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
@@ -16,7 +16,7 @@ const mercY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) 
 
 // Shared by every patched material: the texture, then per scene (set before each scene renders, placeImagery) its
 // origin in the texture (u, v), texture units per metre and whether a texture exists; its rotation (cos, sin); and the
-// imagery tone (brightness, saturation).
+// imagery tone (brightness, then the saturation and contrast factors of MapLibre's raster shader).
 export const imageryUniforms = {
   uImg: { value: null as CanvasTexture | null },
   uImgXf: { value: [0, 0, 0, 0] },
@@ -24,7 +24,7 @@ export const imageryUniforms = {
   uImgXf2: { value: [0, 0, 0, 0] },
   uImgRot: { value: [1, 0] },
   uImgAniso: { value: [1, 1] }, // the scene's WGS84 metres, east and south, in the placement's Web Mercator metres
-  uImgTone: { value: [1, 0] },
+  uImgTone: { value: [1, 0, 1] },
 };
 
 interface Atlas { z: number; x0: number; y0: number; n: number; tex: CanvasTexture }
@@ -97,7 +97,8 @@ const placement = (a: Atlas | null, lng: number, lat: number) => {
 /** Point the shared uniforms at one scene: its anchor and rotation (clockwise from north), before it renders. */
 export function placeImagery(lng: number, lat: number, rotationDeg: number) {
   const dark = document.documentElement.dataset.theme === "dark";
-  imageryUniforms.uImgTone.value = dark ? [0.48, -0.3] : [1, 0.08]; // basemapTheme.ts DAY / NIGHT
+  const { brightness, saturation: s, contrast: c } = dark ? IMAGERY_TONE.night : IMAGERY_TONE.day;
+  imageryUniforms.uImgTone.value = [brightness, s > 0 ? 1 - 1 / (1.001 - s) : -s, c > 0 ? 1 / (1 - c) : 1 + c];
   imageryUniforms.uImgXf.value = placement(atlas, lng, lat);
   imageryUniforms.uImgXf2.value = placement(city, lng, lat);
   const t = (rotationDeg * Math.PI) / 180;
@@ -114,7 +115,7 @@ uniform sampler2D uImg2;
 uniform vec4 uImgXf2;
 uniform vec2 uImgRot;
 uniform vec2 uImgAniso;
-uniform vec2 uImgTone;
+uniform vec3 uImgTone;
 vec4 imagerySample(sampler2D t, vec4 xf, vec2 es) {
   vec2 uv = xf.xy + es * xf.z;
   if (xf.w < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
@@ -124,16 +125,17 @@ vec4 imageryAt(vec3 p) {
   vec2 es = vec2(uImgRot.x * p.x - uImgRot.y * p.z, uImgRot.y * p.x + uImgRot.x * p.z) * uImgAniso;
   vec4 c = imagerySample(uImg, uImgXf, es);
   if (c.a < 0.99) c = imagerySample(uImg2, uImgXf2, es);
-  vec3 l = vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114)));
-  return vec4(mix(l, c.rgb, 1.0 + uImgTone.y) * uImgTone.x, c.a);
+  vec3 rgb = sRGBTransferOETF(vec4(c.rgb, 1.0)).rgb; // MapLibre tones the photograph's own values, not linear light
+  rgb += (dot(rgb, vec3(1.0 / 3.0)) - rgb) * uImgTone.y;
+  rgb = clamp(((rgb - 0.5) * uImgTone.z + 0.5) * uImgTone.x, 0.0, 1.0);
+  return vec4(sRGBTransferEOTF(vec4(rgb, 1.0)).rgb, c.a);
 }
 `;
-// Unlit: the photograph replaces the surface's colour and is added as emission, as the map's imagery layer is drawn.
+// Unlit and outside the tone curve, as the map's own imagery layer is drawn: finish.ts lays it over the lit colour.
 export const IMAGERY_APPLY = (mask: string) => `{
   vec4 img = imageryAt(vPosM);
-  float k = img.a * (${mask});
-  diffuseColor.rgb *= 1.0 - k;
-  totalEmissiveRadiance += img.rgb * k;
+  gPhoto = img.a * (${mask});
+  gPhotoRgb = img.rgb;
 }`;
 
 export function withImageryUniforms(sh: { uniforms: Record<string, unknown> }) {

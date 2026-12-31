@@ -80,7 +80,7 @@ Each phase ends in something that can ship. The biggest visible gains for the le
 | Phase | Plan file | Size | Status |
 |---|---|---|---|
 | 0 | [Baseline](2026-12-30-baguio-3d-model-phase-0-baseline.md) | small | done 2026-12-31 |
-| 1 | [Light and air](2026-12-30-baguio-3d-model-phase-1-light-and-air.md) | small | not started |
+| 1 | [Light and air](2026-12-30-baguio-3d-model-phase-1-light-and-air.md) | small | done 2026-12-31 |
 | 2 | [Clean meshes](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md) | medium | not started |
 | 3 | [One scene, detail levels, shadows](2026-12-30-baguio-3d-model-phase-3-one-scene.md) | large | not started |
 | 4 | [Surfaces, parts kit, heroes](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md) | large | not started |

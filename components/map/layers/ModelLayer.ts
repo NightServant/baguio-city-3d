@@ -7,11 +7,13 @@
 // in JS doubles, because a float32 GPU matrix can't hold a Mercator offset to the metre.
 import { useEffect } from "react";
 import { MercatorCoordinate, type CustomLayerInterface, type Map as MapLibreMap } from "maplibre-gl";
-import type { BufferGeometry, Camera, Mesh, MeshStandardMaterial, Object3D, Scene, WebGLRenderer } from "three";
+import type { BufferGeometry, Camera, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, Object3D, Scene, WebGLRenderer } from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { landmarksInReach } from "@/lib/map/landmarks";
+import { DAY, NIGHT, rimDirection, SUN, toModel } from "@/lib/map/light";
 import { modelMatrix, tmScale, WEB_MERCATOR_SCALE } from "@/lib/map/modelTransform";
 import { useMapStore } from "@/stores/useMapStore";
+import { finishMaterial, placeHaze } from "./finish";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, placeImagery, setMaxAnisotropy, updateAtlas, VPOS_VERTEX, withImageryUniforms } from "./imageryAtlas";
 import { isTornDown } from "./teardown";
 
@@ -115,6 +117,7 @@ function floraMaterial({ THREE }: Kit) {
     sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.a = 1.0;");
   };
   m.customProgramCacheKey = () => "flora";
+  finishMaterial(m);
   return m;
 }
 
@@ -122,7 +125,6 @@ const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1
 const mercX = (lng: number) => (lng + 180) / 360;
 const mercY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
 const EARTH_M = 40_075_016.686;
-const HEMI = 2.2, SUN = 1.6; // the models' daylight
 
 // Road surfaces (owner 2026-10-07: "restore the asphalt texture ... with proper markings"; 2026-10-08: sidewalks with
 // "richer textures"): CC0 photo scans from Poly Haven (model/scripts/fetch_road_textures.py), tiled in world space at
@@ -341,7 +343,8 @@ function createLayer(map: MapLibreMap, { THREE }: Kit, shown: Map<string, Shown>
     type: "custom",
     renderingMode: "3d",
     onAdd(_map, gl) {
-      renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+      renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl });
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.autoClear = false;
       setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
     },
@@ -357,12 +360,23 @@ function createLayer(map: MapLibreMap, { THREE }: Kit, shown: Map<string, Shown>
       renderer.resetState();
       renderer.info.autoReset = false; // count the whole frame (every scene), not the last render call
       renderer.info.reset();
-      // night: the models' lights dim with the imagery (basemapTheme NIGHT); the photograph on them is toned in its shader
-      const light = document.documentElement.dataset.theme === "dark" ? 0.45 : 1;
+      const night = document.documentElement.dataset.theme === "dark";
+      const light = night ? NIGHT : DAY; // the photograph on the models is toned in its own shader
+      const rim = rimDirection(map.getBearing());
+      const lat = (map.getCenter().lat * Math.PI) / 180;
+      renderer.toneMappingExposure = light.exposure;
+      placeHaze({ fov: options.fov, height: map.getCanvas().clientHeight, pitch: map.getPitch(), elevationM: map.getCenterElevation(),
+        pixelsPerMetre: (512 * 2 ** map.getZoom()) / (EARTH_M * Math.cos(lat)), farZ: options.farZ }, night);
       for (const s of shown.values()) {
-        const [hemi, sun] = s.scene.children as unknown as { intensity: number }[];
-        hemi.intensity = HEMI * light;
-        sun.intensity = SUN * light;
+        const [sky, key, back] = s.scene.children as unknown as [HemisphereLight, DirectionalLight, DirectionalLight];
+        sky.color.set(light.sky.color);
+        sky.groundColor.set(light.sky.ground);
+        sky.intensity = light.sky.intensity;
+        key.color.set(light.key.color);
+        key.intensity = light.key.intensity;
+        back.color.set(light.rim.color);
+        back.intensity = light.rim.intensity;
+        back.position.set(...rim);
         const ground = s.onGround ? map.queryTerrainElevation([s.lng, s.lat]) : 0;
         if (ground == null) continue; // terrain tiles not in yet; try again next frame
         const anchor = MercatorCoordinate.fromLngLat([s.lng, s.lat], ground + s.altitudeM);
@@ -400,6 +414,7 @@ export function useModelLayer(map: MapLibreMap) {
             if (mat?.map) mat.map.anisotropy = 8; // three clamps it to the GPU's limit; crisp facades at an angle
           });
           await prepare?.(g.scene);
+          g.scene.traverse((o) => { if ((o as Mesh).isMesh) finishMaterial((o as Mesh).material as MeshStandardMaterial); });
           return g.scene;
         });
         models.set(url, model);
@@ -412,10 +427,9 @@ export function useModelLayer(map: MapLibreMap) {
     function present(key: string, obj: Object3D, place: Omit<Shown, "scene">, k: Kit) {
       kitLoaded = k;
       const scene = new k.THREE.Scene();
-      scene.add(new k.THREE.HemisphereLight(0xffffff, 0x6b6156, HEMI)); // children[0] and [1]: render() dims them at night
-      const sun = new k.THREE.DirectionalLight(0xffffff, SUN);
-      sun.position.set(-0.5, 1, 0.3);
-      scene.add(sun, obj);
+      const sun = new k.THREE.DirectionalLight();
+      sun.position.set(...toModel(SUN.azimuthDeg, SUN.altitudeDeg));
+      scene.add(new k.THREE.HemisphereLight(), sun, new k.THREE.DirectionalLight(), obj); // render() sets their light by theme
       shown.set(key, { ...place, scene });
       if (!layerAdded) {
         try {

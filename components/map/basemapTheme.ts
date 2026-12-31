@@ -10,7 +10,7 @@
 // Two palettes, day and night, chosen from `data-theme` on <html> each time this runs, so MapView can call it again
 // when the visitor toggles the theme.
 import type { Map as MapLibreMap, LayerSpecification } from "maplibre-gl";
-import { IMAGERY_HD_ID, IMAGERY_HD_MINZOOM, IMAGERY_HD_SOURCE, IMAGERY_ID, IMAGERY_SOURCE } from "@/lib/map/sources";
+import { IMAGERY_HD_ID, IMAGERY_HD_MINZOOM, IMAGERY_HD_SOURCE, IMAGERY_ID, IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
 
 interface Palette {
   background: string; // under the imagery while its tiles load
@@ -27,9 +27,7 @@ interface Palette {
 
 const DAY: Palette = {
   background: "#3A4148",
-  brightness: 1,
-  saturation: 0.1,
-  contrast: 0.1,
+  ...IMAGERY_TONE.day,
   label: "#FFFFFF",
   minorLabel: "#F3EFE6",
   halo: "rgba(12,14,16,0.78)",
@@ -41,9 +39,7 @@ const DAY: Palette = {
 // Night: the photograph dimmed and cooled, labels kept white.
 const NIGHT: Palette = {
   background: "#14181C",
-  brightness: 0.48,
-  saturation: -0.3,
-  contrast: 0.06,
+  ...IMAGERY_TONE.night,
   label: "#F3F1EC",
   minorLabel: "#D9D4CA",
   halo: "rgba(0,0,0,0.85)",

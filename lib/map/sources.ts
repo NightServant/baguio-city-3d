@@ -8,6 +8,11 @@ export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 // Esri World Imagery: the ground the 3D city stands on (components/map/basemapTheme.ts puts it under Liberty's labels).
 // The 3D trees are placed from ESA WorldCover (model/scripts/build_flora.py), credited here because the custom 3D
 // layer has no source of its own to carry an attribution.
+/** How the photograph is toned, on the ground (basemapTheme.ts) and on the models (imageryAtlas.ts). */
+export const IMAGERY_TONE = {
+  day: { brightness: 1, saturation: 0.1, contrast: 0.1 },
+  night: { brightness: 0.48, saturation: -0.3, contrast: 0.06 }, // dimmed and cooled
+};
 export const IMAGERY_ID = "esri-world-imagery";
 export const IMAGERY_SOURCE = {
   type: "raster",
@@ -52,21 +57,30 @@ export function applyTerrain(m: MapLibreMap, exaggeration = TERRAIN_EXAGGERATION
   applySky(m);
 }
 
+/** The sky and haze by theme; the models' own haze reads the same numbers (components/map/layers/finish.ts). */
+export const SKY = {
+  day: { sky: "#6E9FD4", horizon: "#D6E4F1", fog: "#C8D8E8" },
+  night: { sky: "#0B1424", horizon: "#26344A", fog: "#1B2534" },
+  skyHorizonBlend: 0.7,
+  horizonFogBlend: 0.6,
+  fogGroundBlend: 0.25,
+} as const;
+
 /**
  * A clear-day atmosphere like Google Earth's (owner 2026-10-07): blue sky, pale haze toward the horizon, a light blue
  * fog over distant ground; a deep blue night. Reads data-theme on <html>, so MapView calls it again when the theme
  * toggles.
  */
 export function applySky(m: MapLibreMap) {
-  const night = typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
+  const c = typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? SKY.night : SKY.day;
   try {
     m.setSky({
-      "sky-color": night ? "#0B1424" : "#6E9FD4",
-      "horizon-color": night ? "#26344A" : "#D6E4F1",
-      "fog-color": night ? "#1B2534" : "#C8D8E8",
-      "sky-horizon-blend": 0.7,
-      "horizon-fog-blend": 0.6,
-      "fog-ground-blend": 0.25,
+      "sky-color": c.sky,
+      "horizon-color": c.horizon,
+      "fog-color": c.fog,
+      "sky-horizon-blend": SKY.skyHorizonBlend,
+      "horizon-fog-blend": SKY.horizonFogBlend,
+      "fog-ground-blend": SKY.fogGroundBlend,
     });
   } catch {
     /* older MapLibre without setSky — atmosphere is optional */
