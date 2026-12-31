@@ -5,7 +5,8 @@
     "S2": "Wikipedia, 'Burnham Park (Baguio)', read 2026-10-07, https://en.wikipedia.org/wiki/Burnham_Park_(Baguio) : about 2,600 trees (2015); 72 species in a 2009 inventory (19 trees); most common families Myrtaceae, Moraceae and Bignoniaceae; Benguet pine, pink shower and African tuliptree among the prevalent trees.",
     "S3": "Wikipedia, 'Pinus kesiya', read 2026-10-07, https://en.wikipedia.org/wiki/Pinus_kesiya : up to 30-35 m tall with a straight, cylindrical trunk; Baguio, 'The City of Pines', is noted for large stands of it.",
     "S4": "University of Baguio research abstract, 'Inventory and Assessment of the Floristic Composition of Burnham Park' (via web search 2026-10-07): Cupressus sempervirens and Araucaria bidwillii listed among the park's trees.",
-    "S5": "YouTube, 'Walking at SESSION ROAD Going to SM Baguio Mall | City Pandemic Tour 2021 [4K Walk Tour]', https://www.youtube.com/watch?v=_6sBS3FvTKo (supplied by the owner 2026-10-08), frames at 0:30, 1:15, 2:30, 4:00, 5:30, 7:00 and 7:35: busy sidewalks, people in grey hoodies and red, orange, pink, white, black and navy jackets; trimmed round shrubs and small trees in Session Road's median."
+    "S5": "YouTube, 'Walking at SESSION ROAD Going to SM Baguio Mall | City Pandemic Tour 2021 [4K Walk Tour]', https://www.youtube.com/watch?v=_6sBS3FvTKo (supplied by the owner 2026-10-08), frames at 0:30, 1:15, 2:30, 4:00, 5:30, 7:00 and 7:35: busy sidewalks, people in grey hoodies and red, orange, pink, white, black and navy jackets; trimmed round shrubs and small trees in Session Road's median.",
+    "S6": "Photographs the shapes follow, Wikimedia Commons, read 2026-12-31: 'Pinus kesiya tree (01).jpg' (2026-05-09, CC BY 4.0), '(02).jpg' (2026-02-27, CC BY 4.0) and '(07).jpeg' (2019, CC BY 4.0); 'Spathodea campanulata in Puerto de la Cruz, Tenerife.jpg' (2023, CC BY-SA 4.0) and '... in Funchal, january 2017.jpg' (CC BY-SA 3.0); 'Starr-090702-2095-Cassia javanica-flowering habit ...jpg' (2009, CC BY 3.0); 'Callistemon viminalis kz5.JPG' (2014, CC BY-SA 3.0); 'Burnham Lake, Baguio City, Nov 2026.jpg' (CC BY-SA 4.0): the weeping bottlebrush round the lake."
   },
   "archetypes": {
     "pine": {
@@ -26,6 +27,9 @@
     "tall": {
       "ref_height_m": 16.6
     },
+    "weeping": {
+      "ref_height_m": 7.6
+    },
     "person": {
       "ref_height_m": 1.63
     },
@@ -42,9 +46,9 @@
       "name": "Benguet pine (Pinus kesiya)",
       "archetype": "pine",
       "foliage": [
-        58,
-        92,
-        58
+        78,
+        94,
+        50
       ],
       "height_m": [
         12,
@@ -57,9 +61,9 @@
       "name": "Alnus (alder)",
       "archetype": "round",
       "foliage": [
-        84,
-        120,
-        60
+        92,
+        112,
+        58
       ],
       "height_m": [
         8,
@@ -72,9 +76,9 @@
       "name": "Eucalyptus",
       "archetype": "tall",
       "foliage": [
-        112,
-        132,
-        98
+        116,
+        128,
+        96
       ],
       "height_m": [
         14,
@@ -87,9 +91,9 @@
       "name": "Agoho (Casuarina)",
       "archetype": "tall",
       "foliage": [
-        88,
-        108,
-        78
+        92,
+        106,
+        74
       ],
       "height_m": [
         12,
@@ -102,9 +106,9 @@
       "name": "Cypress (Cupressus)",
       "archetype": "cypress",
       "foliage": [
-        46,
-        78,
-        54
+        56,
+        76,
+        46
       ],
       "height_m": [
         7,
@@ -117,9 +121,9 @@
       "name": "Norfolk pine and bunya (Araucaria)",
       "archetype": "araucaria",
       "foliage": [
-        52,
-        98,
-        62
+        62,
+        90,
+        52
       ],
       "height_m": [
         12,
@@ -132,9 +136,9 @@
       "name": "Balete (Ficus)",
       "archetype": "round",
       "foliage": [
-        48,
-        90,
-        46
+        62,
+        88,
+        44
       ],
       "height_m": [
         10,
@@ -147,9 +151,9 @@
       "name": "Maple",
       "archetype": "round",
       "foliage": [
-        128,
-        116,
-        56
+        126,
+        112,
+        58
       ],
       "height_m": [
         7,
@@ -163,8 +167,8 @@
       "archetype": "round",
       "foliage": [
         104,
-        124,
-        82
+        118,
+        78
       ],
       "height_m": [
         7,
@@ -177,9 +181,9 @@
       "name": "African tulip (Spathodea)",
       "archetype": "bloom",
       "bloom": [
-        226,
-        84,
-        38
+        208,
+        86,
+        46
       ],
       "height_m": [
         8,
@@ -192,9 +196,9 @@
       "name": "Pink shower (Cassia)",
       "archetype": "bloom",
       "bloom": [
-        236,
-        148,
-        178
+        214,
+        118,
+        150
       ],
       "height_m": [
         7,
@@ -207,9 +211,9 @@
       "name": "Coral tree (Erythrina)",
       "archetype": "bloom",
       "bloom": [
-        212,
-        48,
-        42
+        186,
+        56,
+        48
       ],
       "height_m": [
         6,
@@ -222,9 +226,9 @@
       "name": "Bottle brush (Callistemon)",
       "archetype": "bloom",
       "bloom": [
-        186,
-        30,
-        46
+        172,
+        42,
+        50
       ],
       "height_m": [
         4,
@@ -237,9 +241,9 @@
       "name": "Calliandra",
       "archetype": "bloom",
       "bloom": [
-        222,
-        52,
-        84
+        196,
+        62,
+        86
       ],
       "height_m": [
         3,
@@ -252,9 +256,9 @@
       "name": "Shrubs and hedging",
       "archetype": "shrub",
       "foliage": [
-        78,
-        112,
-        56
+        80,
+        104,
+        54
       ],
       "height_m": [
         0.8,
@@ -411,6 +415,21 @@
         1.78
       ],
       "source": "S5"
+    },
+    {
+      "key": "weeping_bottlebrush",
+      "name": "Weeping bottlebrush (Callistemon viminalis)",
+      "archetype": "weeping",
+      "foliage": [
+        110,
+        122,
+        68
+      ],
+      "height_m": [
+        5,
+        9
+      ],
+      "source": "S6 (round Burnham Lake; planted by its landmark script only)"
     }
   ],
   "zones": {

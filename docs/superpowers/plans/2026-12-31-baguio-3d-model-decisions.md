@@ -1,6 +1,6 @@
 # Decisions made while building the 3D model masterplan
 
-The owner asked on 2026-12-31 for phases 0 to 7 without stops, so these were decided along the way, each with its reason and what it costs if wrong. Copied from the run ledgers, which are not in git. Work is paused after Mines View Park (Phase 4, Task 7).
+The owner asked on 2026-12-31 for phases 0 to 7 without stops, so these were decided along the way, each with its reason and what it costs if wrong. Copied from the run ledgers, which are not in git. The owner paused the work after Mines View Park (Phase 4, Task 7) and resumed it the same day.
 
 ## Phase 0
 
@@ -71,3 +71,19 @@ The owner asked on 2026-12-31 for phases 0 to 7 without stops, so these were dec
 - Task 7: sculpted from blended ellipsoids with a grid of quads, not Subdivision with creases — same clean quads, and the shape is numbers in the script — cost if wrong: none seen
 - Task 7: only the tepee's platform has rounded edges — bevelling the 49 treads put the geometry over C6's 60 KiB — cost if wrong: the stairs' edges stay sharp up close.
 - Task 7: burnham-park's hero flag taken out again — the owner said to stop after Mines View Park (2026-12-31) — cost if wrong: put it back with the rebuild.
+
+**After the owner resumed the work (2026-12-31)**
+
+- burnham-park has its hero flag back: it was rebuilt from the 2026 photos.
+- Task 7: the lion also takes its present colours and its WELCOME wall — S4 shows it repainted since the 2015 photo — cost if wrong: six colour numbers.
+- Task 8: owner (2026-12-31) says trees overall look unrealistic and cartoonish: wants realistic structure and a cinematic effect. Task 8 widens from 'a closer mesh and softer blossoms' to a rebuild of every tree shape and its shading — the owner's word outranks the plan — cost if wrong: more bytes and draw time than planned, bounded by C6.
+- Task 7: Burnham Lake follows its look after the rehabilitation of September 2026 (owner, 2026-12-31), not the 2004-2019 photos: slate water, promenade, railing, new boats, no fountain — the newest photos win — cost if wrong: colours and boat kinds in one script.
+- Task 9: a grassy bank from the park's own ground (1 in 1.5) hides the lake wall — the map's terrain has a hill under the lake, so the water can't be lowered — cost if wrong: one slope number.
+- Task 9: the water stays one flat sheet, no 2 m grid; Phase 6 moves it in the shader — 3 cm waves are under half a pixel at zoom 20 and the grid costs about 12,000 triangles — cost if wrong: a grid added later.
+- Task 7: heroes ship light directions (normals) only where a surface uses them: not on photographed ground, trees or water — saves 2 to 23 KB a file — cost if wrong: one list in export_landmark.py.
+- Task 8: each tree is a trunk with real branches and clumps of leaves on cards that turn to the camera, cut to a picture drawn in the browser, lit as soft balls and glowing against the sun — not the plan's closer mesh of 120 to 250 solid triangles alone, which would stay low-poly — cost if wrong: trees.py and leaves.ts.
+- Task 8: the 815 trees in the 25 landmark files moved into the city's own tree tiles — one look and one set of distances for every tree, and smaller landmark files — cost if wrong: export_landmark.py keeps them again.
+- Task 8: light quality keeps the plan's rule of no closest version, and swaps to the far version at 260 m instead of 450 — Burnham Park was 307,844 triangles against 300,000 — cost if wrong: one number in FLORA_DETAIL.
+- Task 8: foliage toned a little warmer, by eye against the reference photos (ESTIMATE); blossoms are single flowers among leaves, their colours only 6 to 12% less saturated (pink slightly more), not the plan's third — spread out like this they no longer shout — cost if wrong: colour numbers, build_flora.py --looks.
+- Task 8: the weeping bottlebrush is a new species (the lake's trees in the 2026 photos) and flora.py's preview render is gone — captures from the app show more — cost if wrong: none seen.
+- Task 8: trees stand still; wind belongs to Phase 6's motion module — cost if wrong: none.

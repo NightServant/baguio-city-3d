@@ -32,8 +32,6 @@ PAINT = {k: lm.material(f"MAT_burnham_boat_{k}", srgb(*c), 0.6) for k, c in   # 
          (("red", (196, 52, 44)), ("blue", (36, 104, 190)), ("yellow", (232, 188, 48)), ("grey", (104, 116, 128)))}
 DECK = lm.material("MAT_burnham_deck", srgb(120, 92, 64), 0.9)
 BRICK = lm.material("MAT_burnham_pavilion", srgb(168, 96, 70), 0.9)
-WEEPER = lm.material("MAT_burnham_weeper", srgb(104, 122, 62), 0.9)      # [S9] weeping bottlebrush, the trees all round the shore
-BARK = lm.material("MAT_burnham_bark", srgb(92, 74, 58), 0.9)
 SLATE = lm.material("MAT_burnham_pavilion_roof", srgb(72, 62, 58), 0.8)
 S = lm.Shapes(coll, 0.0, {RIM.name: 2.0})   # bearing 0: a = north (y), w = east (x)
 
@@ -231,12 +229,7 @@ S.prism("pavilion", [at(l, w) for l, w in ((44, 4.5), (54, 4.5), (54, 11), (44, 
 S.prism("pavilion_roof", [at(l, w) for l, w in ((43, 3.6), (55, 3.6), (55, 12), (43, 12))], TOP + 3.2, TOP + 3.6, SLATE)
 
 # [S9] weeping bottlebrush all round, the crowns hanging to head height behind the promenade (spacing and size are ESTIMATEs)
-seg, turn = 12, np.linspace(0, 2 * math.pi, 12, endpoint=False)
-crown = [[(rad * (1 + 0.09 * (-1) ** k) * math.cos(t), rad * (1 + 0.09 * (-1) ** k) * math.sin(t), z - (0.9 * (k % 3) / 2 if z < 3 else 0.0)) for k, t in enumerate(turn)]
-         for rad, z in ((0.4, 7.4), (1.8, 7.0), (2.9, 5.8), (3.2, 4.2), (3.0, 2.8))]
-v, f = strips(crown, closed=True)
-trunk = strips([[(rad * math.cos(t), rad * math.sin(t), z) for t in np.linspace(0, 2 * math.pi, 5, endpoint=False)] for rad, z in ((0.24, -0.6), (0.16, 6.0))], closed=True)
-weeper = made("weeper", [(v, f + [tuple(range(seg))], WEEPER, False), (*trunk, BARK, False)])
+weeper = lm.flora_mesh("weeping_bottlebrush")
 house = at(49, 7.75)[::-1]
 line, n = out(WIDE + 3.6), 0
 for k in range(m):

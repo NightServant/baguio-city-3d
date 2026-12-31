@@ -6,7 +6,7 @@ import { mapQuality } from "@/lib/map/quality";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
-const rand = (x: number, y: number, seed: number) => {
+export const rand = (x: number, y: number, seed: number) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2246822519);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;

@@ -3,6 +3,7 @@ Run: /Applications/Blender.app/Contents/MacOS/Blender -b model/data/blend/baguio
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 from pathlib import Path
@@ -42,7 +43,7 @@ def export_landmark_glb(collection_name, out_path, normals=False, image_format="
             tris += n // 3
     assert j.get("nodes"), f"empty GLB for {collection_name!r}: no visible objects?"
     if normals:                                        # only rounded parts use them; gltfpack drops what is left unused
-        plain = {i for i, m in enumerate(j["materials"]) if GROUND.match(m["name"]) or m["name"] == "MAT_flora" or m["name"].endswith("_water")}
+        plain = {i for i, m in enumerate(j["materials"]) if GROUND.match(m["name"]) or m["name"].endswith("_water")}
         for m in j["meshes"]:
             for p in m["primitives"]:
                 if p.get("material") in plain:
@@ -59,6 +60,17 @@ def main(slug):
     # Keep only this landmark in memory (the .blend is not saved): for each object, the exporter's Object.users_collection
     # scans every object of every collection, which took minutes; this takes under a second.
     own = set(bpy.data.collections[f"LM_{slug}"].all_objects)
+    # Its trees are drawn with the city's (build_flora.py), not from its file: species, where they stand and how tall
+    trees = sorted((o for o in own if o.type == "MESH" and o.data.name.startswith("FLORA_")), key=lambda o: o.name)
+    bpy.context.view_layer.update()
+    rows = []
+    for o in trees:
+        key, height = re.fullmatch(r"FLORA_(\w+)_([\d.]+?)(?:\.\d{3})?", o.data.name).groups()
+        rows.append([key, *(round(c, 2) for c in o.matrix_world.translation), round(float(height) * o.scale.z, 2)])
+    (ROOT / "model" / "data" / "out" / f"{slug}.trees.json").write_text(json.dumps(rows))
+    own -= set(trees)
+    left = sorted(o.name for o in own if o.type == "MESH" and any(m and m.name == "MAT_flora" for m in o.data.materials))
+    print("TREES", slug, len(rows), "still in the file:", left[:5])
     bpy.data.batch_remove([o for o in bpy.data.objects if o not in own])
     print("EXPORT", json.dumps(export_landmark_glb(f"LM_{slug}", str(ROOT / "model" / "data" / "out" / f"{slug}.raw.glb"), hero)))
 

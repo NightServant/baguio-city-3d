@@ -7,7 +7,7 @@ trees, not just pine trees"), as GPU-instanced tiles for the web map's near zoom
 - sites from the land cover (build_landcover.py's classes: ESA WorldCover 2021 with OSM's woods, farms, lawns and rock),
   at a density per class (DENSITY, per hectare, ESTIMATEs), plus every OSM single tree and tree row;
 - kept clear of buildings, of every road, path and stair at its width, of water, and of every landmark's exclusion
-  ring (the landmarks plant their own);
+  ring; inside those stand the trees the landmarks' own scripts place (model/out/landmark-trees.json);
 - species by zone (model/flora.json: forest away from buildings, urban among them, park in OSM parks and gardens),
   height in the species' range; rocks on bare ground and slopes steeper than 30 degrees, shrubs under the trees and
   in the scrub;
@@ -17,14 +17,16 @@ trees, not just pine trees"), as GPU-instanced tiles for the web map's near zoom
 A tile is N records of 8 bytes, in random order (the runtime thins far tiles by taking a prefix): x and y in 1/80 m
 from the tile centre + 400 m (uint16), the ground in 1/20 m above the tile's lowest (uint16), species, height in 1/8 m.
 The archetype meshes (model/blender/flora.py) ship once, as one GLB.
-Writes public/models/flora/. Run: uv run model/scripts/build_flora.py"""
+Writes public/models/flora/. Run: uv run model/scripts/build_flora.py (--looks: only the shapes and colours, the tiles stay)"""
 import hashlib
 import json
 import math
+import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import shapely
+from pyproj import Transformer
 from PIL import Image, ImageDraw
 from scipy import ndimage
 from shapely.geometry import LineString, Point, Polygon
@@ -33,7 +35,7 @@ from shapely.strtree import STRtree
 from build_landcover import CLASSES, CROP, FOREST, GRASS, LAWN, NONE, ROCK, SCRUB, WATER, polygon
 from build_massing import EXAG, Ground, load_buildings, slippy, tile_bounds
 from build_roads import DEFAULT_LANES, LANE_M, MIN_WIDTH
-from common import DATA, EXACT, LANDMARKS, OSM, ROOT
+from common import DATA, EXACT, LANDMARKS, LOCAL_TM, OSM, ROOT
 
 Z = 16
 FLORA = json.loads((ROOT / "model" / "flora.json").read_text())
@@ -95,6 +97,20 @@ def obstacles():
     return blds, roads, rings, parks, trees
 
 
+def planted(ground):
+    """The trees the landmarks' own scripts place (export_landmark.py): longitude, latitude, height above sea level, species,
+    height. A landmark stands on its anchor's ground, and its trees keep their level from there."""
+    reg, rows = json.loads(LANDMARKS.read_text()), []
+    fwd, inv = (Transformer.from_crs(*c, always_xy=True) for c in (("EPSG:4326", LOCAL_TM), (LOCAL_TM, "EPSG:4326")))
+    for slug, trees in json.loads((ROOT / "model" / "out" / "landmark-trees.json").read_text()).items():
+        lng, lat = reg[slug]["anchor"]
+        ax, ay = fwd.transform(lng, lat)
+        foot = float(ground(np.array([lng]), np.array([lat]))[0]) * EXAG
+        for key, x, y, z, h in trees:
+            rows.append((*inv.transform(ax + x, ay + y), foot + z, SPECIES[key], h))
+    return np.array(rows, float).reshape(-1, 5)
+
+
 _S = {}
 
 
@@ -104,6 +120,7 @@ def _init():
     _S.update(blds=blds, bt=STRtree(blds), roads=roads, rt=STRtree(roads), rings=rings, xt=STRtree(rings), parks=parks,
               pt=STRtree(parks), trees=np.array(trees, float).reshape(-1, 2), cls=c["classes"], west=float(c["west"]),
               north=float(c["north"]), dx=float(c["dx"]), dy=float(c["dy"]), ground=Ground(1))
+    _S["planted"] = planted(_S["ground"])
     weights = {}
     for zone, mix in FLORA["zones"].items():
         keys = list(mix)
@@ -218,6 +235,11 @@ def tile(x, y):
         else:
             h = rng.uniform(*tall, k_)
         lngs.append(P[m, 0]), lats.append(P[m, 1]), sp.append(ids), hs.append(h), lifts.append(np.full(k_, float(SITES[lift])))
+    P = S["planted"]
+    P = P[(P[:, 0] >= w) & (P[:, 0] < e) & (P[:, 1] >= s) & (P[:, 1] < n)]
+    if len(P):                                      # on the landmark's own ground, which its file may have raised
+        lngs.append(P[:, 0]), lats.append(P[:, 1]), sp.append(P[:, 3].astype(int)), hs.append(P[:, 4])
+        lifts.append(P[:, 2] - S["ground"](P[:, 0], P[:, 1]) * EXAG)
     if not lngs:
         return None
     lng, lat, sp, h, lift = (np.concatenate(v) for v in (lngs, lats, sp, hs, lifts))
@@ -251,7 +273,7 @@ def lin(c):
 def archetypes_glb():
     """The archetypes (full and far versions) as one GLB."""
     a = np.load(DATA / "flora" / "archetypes.npz")
-    names = ARCH + [f"{k}_lod" for k in ARCH if f"{k}_lod_pos" in a]
+    names = ARCH + [f"{k}{level}" for level in ("_mid", "_lod") for k in ARCH if f"{k}{level}_pos" in a]
     return named_glb(a, names, PUBLIC, "archetypes", "flora"), names
 
 
@@ -263,6 +285,8 @@ def named_glb(a, names, folder, stem, material):
     def add(arr, target, comp, typ, norm=False, mm=False):
         nonlocal binary
         views.append({"buffer": 0, "byteOffset": len(binary), "byteLength": arr.nbytes, "target": target})
+        if typ == "VEC3" and arr.shape[1] == 4:                # three numbers, padded to four bytes
+            views[-1]["byteStride"] = 4
         acc = {"bufferView": len(views) - 1, "componentType": comp, "count": len(arr), "type": typ}
         if norm:
             acc["normalized"] = True
@@ -276,11 +300,17 @@ def named_glb(a, names, folder, stem, material):
         p, c, i = a[f"{k}_pos"], a[f"{k}_col"], a[f"{k}_idx"]
         pos = np.column_stack([p[:, 0], p[:, 2], -p[:, 1]]).astype(np.float32)
         col = np.column_stack([np.round(lin(c[:, :3]) * 255), c[:, 3]]).astype(np.uint8)
-        prim = {"attributes": {"POSITION": add(pos, 34962, 5126, "VEC3", mm=True), "COLOR_0": add(col, 34962, 5121, "VEC4", True)},
+        attributes = {"POSITION": add(pos, 34962, 5126, "VEC3", mm=True), "COLOR_0": add(col, 34962, 5121, "VEC4", True)}
+        if f"{k}_nrm" in a:                                    # a tree: soft light, leaf pictures, cards that turn (trees.py)
+            n = a[f"{k}_nrm"]
+            attributes["NORMAL"] = add(np.round(np.column_stack([n[:, 0], n[:, 2], -n[:, 1], np.zeros(len(n))]) * 127).astype(np.int8), 34962, 5120, "VEC3", True)
+            attributes["TEXCOORD_0"] = add(np.round(a[f"{k}_uv"] * 65535).astype(np.uint16), 34962, 5123, "VEC2", True)
+            attributes["TEXCOORD_1"] = add(a[f"{k}_off"], 34962, 5126, "VEC2")
+        prim = {"attributes": attributes,
                 "indices": add(i.reshape(-1).astype(np.uint16), 34963, 5123, "SCALAR"), "material": 0}
         meshes.append({"name": k, "primitives": [prim]})
         nodes.append({"name": k, "mesh": len(meshes) - 1})
-    g = {"asset": {"version": "2.0", "generator": f"baguio-city-3d build_{material}"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+    g = {"asset": {"version": "2.0", "generator": f"baguio-city-3d build_{material}"}, "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"], "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
          "nodes": nodes, "meshes": meshes, "materials": [{"name": material, "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 0.9}}],
          "buffers": [{"byteLength": len(binary)}], "bufferViews": views, "accessors": accessors}
     js = json.dumps(g, separators=(",", ":")).encode()
@@ -291,6 +321,23 @@ def named_glb(a, names, folder, stem, material):
     name = f"{stem}.{hashlib.sha256(data).hexdigest()[:8]}.glb"
     (folder / name).write_bytes(data)
     return name
+
+
+def write_index(tiles):
+    glb, meshes = archetypes_glb()
+    index = {"z": Z, "archetypes": f"/models/flora/{glb}", "meshes": meshes, "far": ARCH.index("person"),   # with _mid and _lod versions: those before
+             "ref": [FLORA["archetypes"][k]["ref_height_m"] for k in ARCH],
+             "species": [[ARCH.index(s["archetype"]), *(s.get("bloom") or s["foliage"])] for s in FLORA["species"]],
+             "tiles": tiles}
+    (PUBLIC / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
+
+
+def looks():
+    """Only the shapes and the colours: the tiles stay."""
+    tiles = json.loads((PUBLIC / "index.json").read_text())["tiles"]
+    for old in PUBLIC.glob("archetypes.*.glb"):
+        old.unlink()
+    write_index(tiles)
 
 
 def main():
@@ -304,12 +351,7 @@ def main():
         out = [r for r in ex.map(tile, *zip(*jobs), chunksize=8) if r]
     tiles = [r[0] for r in out]
     per_arch = np.sum([r[1] for r in out], axis=0)
-    glb, meshes = archetypes_glb()
-    index = {"z": Z, "archetypes": f"/models/flora/{glb}", "meshes": meshes, "far": ARCH.index("person"),   # drawn far: those before
-             "ref": [FLORA["archetypes"][k]["ref_height_m"] for k in ARCH],
-             "species": [[ARCH.index(s["archetype"]), *(s.get("bloom") or s["foliage"])] for s in FLORA["species"]],
-             "tiles": tiles}
-    (PUBLIC / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
+    write_index(tiles)
     sizes = np.array([t[2] * 8 for t in tiles])
     print(f"flora: {len(tiles)} tiles, {sizes.sum() / 1e6:.1f} MB, {int(sizes.sum() // 8):,} instances; per tile p50 "
           f"{np.median(sizes) / 1e3:.1f} KB, p95 {np.percentile(sizes, 95) / 1e3:.1f} KB, max {sizes.max() / 1e3:.1f} KB")
@@ -317,4 +359,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    looks() if "--looks" in sys.argv else main()

@@ -205,7 +205,7 @@ def report(slug, coll, depth):
     dg = bpy.context.evaluated_depsgraph_get()
     tris, zmin = 0, float("inf")
     for ob in coll.all_objects:
-        if ob.type != "MESH":
+        if ob.type != "MESH" or ob.data.name.startswith("FLORA_"):     # a tree is drawn with the city's, not from this file
             continue
         me = ob.evaluated_get(dg).to_mesh()
         me.calc_loop_triangles()

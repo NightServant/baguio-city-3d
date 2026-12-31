@@ -18,6 +18,7 @@ KIB = 1024
 BUDGET = {1: (150 * KIB, 60 * KIB), 2: (150 * KIB, None)}  # (whole file, geometry) per tier, contract C6
 PUBLIC = ROOT / "public" / "models" / "landmarks"
 MANIFEST = ROOT / "model" / "out" / "landmarks-manifest.json"
+TREES = MANIFEST.with_name("landmark-trees.json")
 
 
 def glb_json(data):
@@ -72,6 +73,9 @@ def main(slug):
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
     keep = ("slug", "lng", "lat", "url", "rotationDeg", "altitudeM")
     (PUBLIC / "index.json").write_text(json.dumps({"landmarks": [{k: e[k] for k in keep} for e in manifest["landmarks"]]}, indent=2) + "\n")
+    planted = json.loads(TREES.read_text()) if TREES.exists() else {}
+    planted[slug] = json.loads((DATA / "out" / f"{slug}.trees.json").read_text())   # export_landmark.py; build_flora.py plants them
+    TREES.write_text("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(planted[k])}" for k in sorted(planted) if planted[k]) + "\n}\n")
     print(f"PACK {slug}: {len(data):,} bytes (geometry {geometry:,}), {tris:,} triangles, {name}")
 
 

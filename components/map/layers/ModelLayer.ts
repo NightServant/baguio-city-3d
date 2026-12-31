@@ -18,6 +18,7 @@ import { DAY, NIGHT, rimDirection, SUN, toModel } from "@/lib/map/light";
 import { originMatrix, sceneMatrix, scenePoint } from "@/lib/map/modelTransform";
 import { useMapStore } from "@/stores/useMapStore";
 import { finishMaterial, placeEye, placeHaze } from "./finish";
+import { leafMaterial, placeLeaves } from "./leaves";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
 import { NOISE_PARS, weathered, withNoise } from "./surfaceNoise";
 import { water } from "./water";
@@ -34,8 +35,10 @@ const ROAD_INDEX_URL = "/models/roads/index.json"; // the city's roads (build_ro
 // a sidewalk is under a pixel while the basemap's own road lines carry on.
 const ROAD_REACH_M = 900;
 const FLORA_INDEX_URL = "/models/flora/index.json"; // trees, shrubs and rocks (build_flora.py), near zoom only
-// Flora detail by distance from the camera's ground point: full archetypes within FLORA_NEAR_M, far versions (no shrubs
-// or rocks) to FLORA_THIN_M, half of them beyond; nothing past FLORA_REACH_M from the map centre (triangle budget, C6).
+// Flora detail by distance from the camera's ground point: a tree has every clump of leaves within closeM, fewer and larger
+// ones within midM, a handful beyond; no people, shrubs or rocks past FLORA_NEAR_M, half of the trees past FLORA_THIN_M;
+// nothing past FLORA_REACH_M from the map centre (triangle budget, C6).
+const FLORA_DETAIL = { full: { closeM: 150, midM: 450 }, light: { closeM: 0, midM: 260 } };
 const FLORA_NEAR_M = 450;
 const FLORA_THIN_M = 900;
 const FLORA_REACH_M = 1_400;
@@ -56,7 +59,7 @@ interface FloraIndex {
   ref: number[];
   species: [number, number, number, number][];
   tiles: [number, number, number, number, string][];
-  far: number; // archetypes before this index have far versions; the rest (people, shrubs, rocks) draw near only
+  far: number; // archetypes before this index are trees, with _mid and _lod versions; the rest (people, shrubs, rocks) draw near only
 }
 
 type Kit = typeof import("@/lib/map/threeKit");
@@ -106,10 +109,10 @@ const loadPartsIndex = () =>
     .catch(() => null));
 type Copies = { geo: Map<string, BufferGeometry>; mat: MeshStandardMaterial };
 let partsKit: Promise<Copies | null> | null = null;
-let floraKit: Promise<{ geo: Map<string, BufferGeometry>; mat: MeshStandardMaterial } | null> | null = null;
+let floraKit: Promise<(Copies & { leaves: MeshStandardMaterial }) | null> | null = null;
 
-// One material for every plant and rock: vertex colours whose alpha marks the parts the instance's species colour tints
-// (foliage, or a flowering tree's blossom); bark and a flowering tree's leaves keep their own (model/blender/flora.py).
+// One material for people, rocks and house parts: vertex colours whose alpha marks what the copy's own colour tints
+// (model/blender/flora.py). The trees have their own (leaves.ts).
 function floraMaterial(k: Kit) {
   const m = new k.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 });
   m.onBeforeCompile = (sh) => {
@@ -552,6 +555,7 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       camera.projectionMatrix.fromArray(options.defaultProjectionData.mainMatrix as unknown as number[]).multiply(origin);
       const e = back.copy(camera.projectionMatrix).invert().elements; // the camera is where clip x, y and w are all 0
       placeEye(e[8] / e[11], e[9] / e[11], e[10] / e[11]);
+      placeLeaves(map.getBearing(), map.getPitch());
       stand(k, w, map);
       const night = document.documentElement.dataset.theme === "dark";
       const light = night ? NIGHT : DAY; // the photograph on the models is toned in its own shader
@@ -678,7 +682,7 @@ export function useModelLayer(map: MapLibreMap) {
       present(k);
     }
 
-    // The flora within reach, merged into one InstancedMesh per archetype and detail level (about 14 draw calls in all),
+    // The flora within reach, merged into one InstancedMesh per archetype and detail level (about 24 draw calls in all),
     // in metres around the map centre at the time of the rebuild. A rebuild superseded by a newer one is dropped.
     let floraGen = 0;
     async function refreshFlora(k: Kit) {
@@ -687,14 +691,15 @@ export function useModelLayer(map: MapLibreMap) {
       if (map.getZoom() < NEAR_ZOOM) return stood(k, w, "flora", c0, []);
       const idx = await loadFloraIndex();
       if (!idx || cancelled || isTornDown(map) || gen !== floraGen) return;
-      floraKit ??= load(k, idx.archetypes).then((parts) => parts && { geo: new Map(parts.map((p) => [p.name, p.geometry])), mat: floraMaterial(k) });
+      floraKit ??= load(k, idx.archetypes).then((parts) => parts && { geo: new Map(parts.map((p) => [p.name, p.geometry])), mat: floraMaterial(k), leaves: leafMaterial(k) });
       const fk = await floraKit;
       if (!fk) return;
       const c = c0, want = recordTiles(idx, FLORA_REACH_M);
       const data = await Promise.all(want.map((w) => loadRecords(`/models/flora/${w.t[4]}`)));
       if (cancelled || isTornDown(map) || gen !== floraGen) return;
       const A = idx.ref.length;
-      const lists: number[][] = Array.from({ length: 2 * A }, () => []); // [archetype][near|far] -> record refs (tile, offset)
+      const lists: number[][] = Array.from({ length: 3 * A }, () => []); // [close|mid|far][archetype] -> record refs (tile, offset)
+      const lens = lensOf(map), { closeM, midM } = FLORA_DETAIL[mapQuality()];
       want.forEach((w, i) => {
         const buf = data[i];
         if (!buf) return;
@@ -704,16 +709,22 @@ export function useModelLayer(map: MapLibreMap) {
         for (let r = 0; r < take; r++) {
           const a = idx.species[buf[r * 8 + 6]][0];
           if (!near && a >= idx.far) continue; // people, shrubs and rocks: near only
-          lists[near ? a : A + a].push(i, r);
+          let level = near ? 0 : 2;
+          if (near && a < idx.far) {
+            const at = r * 8, ex = (buf[at] + 256 * buf[at + 1]) / 80 - 400, ny = (buf[at + 2] + 256 * buf[at + 3]) / 80 - 400;
+            const d = Math.hypot(w.ox + ex + lens.east, w.oz - ny - lens.north);
+            level = d < closeM ? 0 : d < midM ? 1 : 2;
+          }
+          lists[level * A + a].push(i, r);
         }
       });
       const meshes: InstancedMesh[] = [];
       const tint = idx.species.map(([, r, g, bl]: FloraIndex["species"][number]) => [srgbToLinear(r / 255), srgbToLinear(g / 255), srgbToLinear(bl / 255)]);
       lists.forEach((refs, li) => {
         const a = li % A;
-        const geo = fk.geo.get(li < A ? idx.meshes[a] : `${idx.meshes[a]}_lod`);
+        const geo = fk.geo.get(idx.meshes[a] + ["", "_mid", "_lod"][Math.floor(li / A)]);
         if (!refs.length || !geo) return;
-        const m = new k.InstancedMesh(geo, fk.mat, refs.length / 2);
+        const m = new k.InstancedMesh(geo, geo.getAttribute("leaf") ? fk.leaves : fk.mat, refs.length / 2);
         const mat = m.instanceMatrix.array as Float32Array;
         const col = new Float32Array((refs.length / 2) * 3);
         for (let q = 0; q < refs.length; q += 2) {
@@ -738,7 +749,7 @@ export function useModelLayer(map: MapLibreMap) {
           tiles: want.length,
           meshes: meshes.length,
           instances: lists.reduce((s2, l) => s2 + l.length / 2, 0),
-          triangles: lists.reduce((s2, l, li) => s2 + (l.length / 2) * ((fk.geo.get(li < A ? idx.meshes[li % A] : `${idx.meshes[li % A]}_lod`)?.index?.count ?? 0) / 3), 0),
+          triangles: lists.reduce((s2, l, li) => s2 + (l.length / 2) * ((fk.geo.get(idx.meshes[li % A] + ["", "_mid", "_lod"][Math.floor(li / A)])?.index?.count ?? 0) / 3), 0),
         };
       }
       stood(k, w, "flora", c, meshes);

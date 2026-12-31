@@ -24,8 +24,8 @@ export const findMap = (page: Page) =>
     window.__map = map!;
   });
 
-/** Moves the camera and waits until the view's tiles are in. */
+/** Moves the camera and waits until the view's tiles are in: a minute, as the test browser draws without a graphics card. */
 export async function lookAt(page: Page, center: [number, number], zoom: number, pitch = 0, bearing = 0) {
   await page.evaluate((c) => { window.__map.jumpTo(c); }, { center, zoom, pitch, bearing });
-  await page.waitForFunction(() => window.__map.loaded() && window.__map.areTilesLoaded(), null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__map.loaded() && window.__map.areTilesLoaded(), null, { timeout: 60_000 });
 }

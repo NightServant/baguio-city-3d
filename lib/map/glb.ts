@@ -107,7 +107,7 @@ export async function readGlb(kit: ThreeKit, buf: ArrayBuffer): Promise<Part[]> 
     }
     for (const p of g.meshes[n.mesh].primitives) {
       const geometry = new kit.BufferGeometry();
-      for (const [name, key] of [["POSITION", "position"], ["COLOR_0", "color"], ["TEXCOORD_0", "uv"], ["NORMAL", "normal"]]) {
+      for (const [name, key] of [["POSITION", "position"], ["COLOR_0", "color"], ["TEXCOORD_0", "uv"], ["TEXCOORD_1", "leaf"], ["NORMAL", "normal"]]) {
         if (p.attributes[name] == null) continue;
         const a = read(p.attributes[name]);
         geometry.setAttribute(key, new kit.BufferAttribute(a.array, a.step, a.normalized));
