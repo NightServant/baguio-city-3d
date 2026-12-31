@@ -16,13 +16,13 @@
       "slug": "baguio-cathedral",
       "lng": 120.598528,
       "lat": 16.412729,
-      "url": "/models/landmarks/baguio-cathedral.a4679b3a.glb",
+      "url": "/models/landmarks/baguio-cathedral.78f43fdf.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 2733,
-      "bytes": 29200,
-      "geometryBytes": 25714,
-      "sha256": "a4679b3aa85a929c05ad9675da162d5025a21fe94d410ec8bee6f04e74fa76b8"
+      "triangles": 4573,
+      "bytes": 62320,
+      "geometryBytes": 58834,
+      "sha256": "78f43fdf7274209d924daa90e13a86d6db514e11ab47b862ec0211d2885eac90"
     },
     {
       "slug": "baguio-city-hall",

@@ -68,6 +68,18 @@ describe("readGlb", () => {
     });
   });
 
+  it("reads a hero's normals, and gives none where the file has none", async () => {
+    const heroes = Object.entries(JSON.parse(readFileSync("model/landmarks.json", "utf8")) as Record<string, { hero?: boolean }>).filter(([, l]) => l.hero).map(([s]) => s);
+    expect(heroes).toContain("baguio-cathedral");
+    for (const slug of [...heroes, "session-road"]) {
+      for (const p of await readGlb(kit, bytes(landmark(slug)))) {
+        const n = p.geometry.getAttribute("normal");
+        expect(!!n, `${slug} ${p.material.name}`).toBe(slug !== "session-road");
+        if (n) for (const i of [0, n.count >> 1, n.count - 1]) expect(new Vector3().fromBufferAttribute(n, i).length()).toBeCloseTo(1, 1);
+      }
+    }
+  });
+
   // The reader knows this project's files only. A builder that starts writing something else must fail here, not on screen.
   it("covers everything the shipped files contain", () => {
     const known = ["KHR_mesh_quantization", "EXT_meshopt_compression", "KHR_texture_transform", "EXT_texture_webp", "EXT_mesh_gpu_instancing"];
@@ -79,7 +91,7 @@ describe("readGlb", () => {
       for (const m of j.meshes) for (const p of m.primitives) {
         if ((p.mode ?? 4) !== 4 || p.indices == null || p.material == null) odd.add(`${f}: primitive`);
         for (const [k, a] of Object.entries(p.attributes)) {
-          const want = { POSITION: f.includes("/archetypes.") ? "5126 VEC3" : "5123 VEC3", COLOR_0: "5121 VEC4", TEXCOORD_0: "5123 VEC2" }[k]; // the batches need one format
+          const want = { POSITION: f.includes("/archetypes.") ? "5126 VEC3" : "5123 VEC3", COLOR_0: "5121 VEC4", TEXCOORD_0: "5123 VEC2", NORMAL: f.includes("/landmarks/") ? "5120 VEC3" : "" }[k]; // the batches need one format
           if (`${j.accessors[a].componentType} ${j.accessors[a].type}` !== want) odd.add(`${f}: ${k}`);
         }
       }

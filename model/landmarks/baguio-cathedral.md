@@ -56,3 +56,10 @@ Detail pass (owner request, 2026-10-02: "add more details such as wall and roof 
   - six spokes and a hub on the façade rose window;
   - finials with crosses on the spires.
 - The rib, scale and joint spacings are ESTIMATEs for a plausible look at map scale, not survey data. From the session-road preset (z16) the cathedral reads as a red mark on the hill, as expected at that range.
+
+## Hero pass (2026-12-31)
+4,573 triangles, 62,320 bytes packed (geometry 58,834 of 61,440). The first landmark that ships normals: its edges are rounded by 0.15 m (`lm_common.finish_all`).
+- Stone surrounds stand 0.26 to 0.32 m out from the wall round every window, louvre and the porch door; before, the openings were flat dark plates.
+- The façade rose is a ring with an inner ring, spokes and a hub, at three depths. The tower and transept roses are rings too, and the clock has hands (their time is arbitrary).
+- Corrected: the front gable was as wide as the whole nave and cut across the towers' belfry openings. It now ends at the towers.
+- Surround widths and depths are ESTIMATEs, read from S3's proportions.

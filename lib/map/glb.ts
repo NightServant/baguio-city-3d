@@ -1,6 +1,7 @@
 // Reads this project's own model files, as gltfpack writes them (model/scripts): flat nodes, uint16 positions, uint8
-// colours, meshopt-compressed buffers, WebP pictures, GPU instances. Not a general glTF reader: tests/unit/glb.test.ts
-// fails when a shipped file holds anything else. It replaces three's GLTFLoader, 20 KB gzipped of the 180 (C6).
+// colours, int8 normals (heroes only), meshopt-compressed buffers, WebP pictures, GPU instances. Not a general glTF
+// reader: tests/unit/glb.test.ts fails when a shipped file holds anything else. It replaces three's GLTFLoader, 20 KB
+// gzipped of the 180 (C6).
 import type { BufferGeometry, Matrix4, Texture } from "three";
 
 type ThreeKit = typeof import("./threeKit");
@@ -30,7 +31,7 @@ export function glbJson(buf: ArrayBuffer): Gltf {
   return JSON.parse(new TextDecoder().decode(new Uint8Array(buf, JSON_AT, new DataView(buf).getUint32(12, true))));
 }
 
-const ARRAYS = { 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5126: Float32Array } as const;
+const ARRAYS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5126: Float32Array } as const;
 const SIZE: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
 export async function readGlb(kit: ThreeKit, buf: ArrayBuffer): Promise<Part[]> {
@@ -106,7 +107,7 @@ export async function readGlb(kit: ThreeKit, buf: ArrayBuffer): Promise<Part[]> 
     }
     for (const p of g.meshes[n.mesh].primitives) {
       const geometry = new kit.BufferGeometry();
-      for (const [name, key] of [["POSITION", "position"], ["COLOR_0", "color"], ["TEXCOORD_0", "uv"]]) {
+      for (const [name, key] of [["POSITION", "position"], ["COLOR_0", "color"], ["TEXCOORD_0", "uv"], ["NORMAL", "normal"]]) {
         if (p.attributes[name] == null) continue;
         const a = read(p.attributes[name]);
         geometry.setAttribute(key, new kit.BufferAttribute(a.array, a.step, a.normalized));

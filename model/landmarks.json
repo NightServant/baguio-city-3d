@@ -1,6 +1,7 @@
 {
   "baguio-cathedral": {
     "tier": 1,
+    "hero": true,
     "scope": "The cathedral building: twin towers with spires, nave, transept, apse and entrance porch.",
     "osm_ids": [
       "way/42936372"

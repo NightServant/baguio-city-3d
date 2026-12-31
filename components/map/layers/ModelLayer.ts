@@ -369,15 +369,16 @@ function getWorld(k: Kit): World {
   return (world = w);
 }
 
-function material(k: Kit, m: PartMaterial, painted: boolean, patch?: (m: MeshStandardMaterial, k: Kit) => void, roughness = m.roughness) {
+function material(k: Kit, m: PartMaterial, painted: boolean, rounded: boolean, patch?: (m: MeshStandardMaterial, k: Kit) => void, roughness = m.roughness) {
   const mat = new k.MeshStandardMaterial({ color: new k.Color().fromArray(m.color), roughness, metalness: m.metalness, map: m.map,
-    vertexColors: painted, flatShading: true, side: m.doubleSided ? k.DoubleSide : k.FrontSide });
+    vertexColors: painted, flatShading: !rounded, side: m.doubleSided ? k.DoubleSide : k.FrontSide });
   mat.name = m.name;
   patch?.(mat, k);
   finishMaterial(mat);
   return mat;
 }
 const painted = (p: Part) => !!p.geometry.getAttribute("color");
+const rounded = (p: Part) => !!p.geometry.getAttribute("normal"); // a hero, whose edges catch the light
 
 // Room for about two street views each, so walking back and forth loads nothing again (lib/map/batch.ts grows on demand).
 const ROOM = {
@@ -421,7 +422,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
     const m = p.material, photo = isGroundMaterial(m.name), casts = !photo || isRoof(m.name);
     const patch = photo ? imageryGround : m.map || m.name.endsWith("_water") ? undefined : weathered;
     if (m.map) {
-      const mat = material(k, m, painted(p), patch), many = p.matrices.length > 1;
+      const mat = material(k, m, painted(p), rounded(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
       if (many) p.matrices.forEach((x, i) => (mesh as InstancedMesh).setMatrixAt(i, x));
       mesh.matrixAutoUpdate = false;
@@ -433,7 +434,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
     }
     // a tenth of roughness either way can't be seen, and lets the landmarks share their draw calls
     const roughness = Math.round(m.roughness * 10) / 10;
-    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, photo, patch === weathered, casts, painted(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), patch, roughness));
+    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, photo, patch === weathered, casts, painted(p), rounded(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), rounded(p), patch, roughness));
     plain.set(b, [...(plain.get(b) ?? []), p]);
   }
   for (const [b, ps] of plain) {
@@ -626,7 +627,7 @@ export function useModelLayer(map: MapLibreMap) {
       if (!w.batches.get(kind)?.has(key)) {
         const parts = await load(k, url);
         if (!parts || cancelled || isTornDown(map)) return;
-        const b = batchOf(k, w, kind, kind, kind === "massing", () => material(k, parts[0].material, true, kind === "road" ? roadMaterial : massingMaterial));
+        const b = batchOf(k, w, kind, kind, kind === "massing", () => material(k, parts[0].material, true, false, kind === "road" ? roadMaterial : massingMaterial));
         if (!b.has(key)) b.add(key, parts, new k.Matrix4().fromArray(sceneMatrix({ lng: t.anchor[0], lat: t.anchor[1], rotationDeg: 0 }, 0)));
       }
       if (cancelled || isTornDown(map)) return;

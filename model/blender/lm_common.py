@@ -16,7 +16,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mesh_clean import clean, merge_materials  # noqa: E402
+from mesh_clean import GROUND, clean, merge_materials  # noqa: E402
 from terrain_sample import terrain_z  # noqa: E402
 
 TIER_TRIANGLES = {1: 25_000, 2: 10_000}
@@ -151,6 +151,35 @@ def foundation(coll, fp, mat):
     for i, ring in enumerate(fp["rings"]):
         prism(coll, f"{coll.name}_foundation_{i}", ring, -depth, 0.0, mat)
     return depth
+
+
+def finish(ob, bevel=0.15, segments=2, angle_deg=30, subdivide=0):
+    """Light on a hero's edges: a hard part's corners are rounded `bevel` metres, an organic one is subdivided. The model
+    itself keeps its few faces. Weighted Normal stays last (it keeps the wide faces flat, and any modifier after it
+    undoes it). A part under four bevels thick is left alone; under 0.15 m a bevel is less than a pixel at zoom 19."""
+    if not subdivide:
+        at = np.array([v.co[:] for v in ob.data.vertices]) * ob.scale[:]
+        across = np.array([f.normal[:] for f in ob.data.polygons]) / ob.scale[:]
+        if np.ptp(at @ (across / np.linalg.norm(across, axis=1, keepdims=True)).T, axis=0).min() < 4 * bevel:
+            return
+    ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+    if subdivide:
+        m = ob.modifiers.new("Subdivision", "SUBSURF")
+        m.levels = m.render_levels = subdivide
+    else:
+        m = ob.modifiers.new("Bevel", "BEVEL")
+        m.width, m.segments = bevel / max(abs(k) for k in ob.scale), segments
+        m.limit_method, m.angle_limit = "ANGLE", math.radians(angle_deg)
+    w = ob.modifiers.new("Weighted Normal", "WEIGHTED_NORMAL")
+    w.weight, w.keep_sharp = 100, True
+
+
+def finish_all(coll, bevel=0.15):
+    """finish() for every solid of a hero but its ground, its foundation, its trees and other shared shapes. One step per edge: with
+    Weighted Normal it shades as round as two, for half the bytes (cathedral: 73 KB of geometry with two, over C6's 60)."""
+    for ob in coll.all_objects:
+        if ob.type == "MESH" and ob.data.users == 1 and ob.data.polygons and "foundation" not in ob.name and not any(m and GROUND.match(m.name) for m in ob.data.materials):
+            finish(ob, bevel, segments=1)
 
 
 def human_reference(coll, x, y):
@@ -443,6 +472,25 @@ class Shapes:
             verts = [(c1 + x, at, c2 + y) for x, y in ring] + [(c1 + x, at - depth, c2 + y) for x, y in ring]
         faces = [tuple(range(seg)), tuple(range(seg, 2 * seg))] + [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)]
         return self.mesh(name, verts, faces, mat)
+
+    def _band(self, name, axis, at, out, inner, outer, mat):
+        """A closed frame between two outlines of (along the wall, up) points, from the wall at `at` to `at + out`."""
+        n = len(inner)
+        pts = [(d, x, z) for d in (at, at + out) for line in (inner, outer) for x, z in line]
+        faces = [q for i in range(n) for j in [(i + 1) % n]
+                 for q in ((i, j, n + j, n + i), (2 * n + i, 2 * n + j, 3 * n + j, 3 * n + i), (i, j, 2 * n + j, 2 * n + i), (n + i, n + j, 3 * n + j, 3 * n + i))]
+        return self.mesh(name, pts if axis == "a" else [(x, d, z) for d, x, z in pts], faces, mat)
+
+    def surround(self, name, axis, at, c, width, z0, z1, bar, out, mat, pointed=True):
+        """The stone frame round an arch_panel's opening (or a plain rectangle), `bar` wide."""
+        def line(h, b, t):
+            return [(c - h, b), (c + h, b)] + ([(c + h, z1 - width / 2), (c, t), (c - h, z1 - width / 2)] if pointed else [(c + h, t), (c - h, t)])
+        return self._band(name, axis, at, out, line(width / 2, z0, z1), line(width / 2 + bar, z0 - bar, z1 + bar * (1.4 if pointed else 1)), mat)
+
+    def ring(self, name, axis, at, c1, c2, r0, r1, out, mat, seg=20):
+        """A round frame on a wall, between radii r0 and r1."""
+        turn = [(math.cos(2 * math.pi * i / seg), math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+        return self._band(name, axis, at, out, [(c1 + r0 * x, c2 + r0 * y) for x, y in turn], [(c1 + r1 * x, c2 + r1 * y) for x, y in turn], mat)
 
     def arch_panel(self, name, axis, at, c, width, z0, z1, depth, mat, round_top=False):
         """Arched opening as a thin prism on a wall facing along `axis`: pointed, or round (a semicircle)."""

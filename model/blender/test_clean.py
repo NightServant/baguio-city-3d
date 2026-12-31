@@ -1,11 +1,16 @@
 """Tests for mesh_clean.py. Run: Blender -b --factory-startup --python-exit-code 1 --python model/blender/test_clean.py"""
+import json
+import struct
 import sys
+import tempfile
 from pathlib import Path
 
 import bmesh
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lm_common  # noqa: E402
+from export_landmark import export_landmark_glb  # noqa: E402
 from mesh_clean import clean, merge_materials  # noqa: E402
 
 CUBE = [(x, y, z) for z in (0, 1) for y in (0, 1) for x in (0, 1)]
@@ -258,6 +263,57 @@ def test_faces_never_mapped_get_uvs_and_mapped_ones_keep_theirs():
     lm._face_uvs(ob, 2.0)
     assert [tuple(uv.data[li].uv) for li in range(4)] == [(li, li * 2) for li in range(4)]
     assert len({tuple(uv.data[li].uv) for li in range(4, 8)}) == 4
+
+
+def test_a_finished_part_has_rounded_edges_and_flat_faces():
+    _, ob = scene("block", cube())
+    ob.scale = (4, 4, 4)
+    clean(ob.users_collection[0])
+    lm_common.finish(ob, bevel=0.15)
+    assert [m.type for m in ob.modifiers] == ["BEVEL", "WEIGHTED_NORMAL"], [m.type for m in ob.modifiers]
+    bpy.context.view_layer.update()
+    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    big = [p for p in me.polygons if p.area > 0.5]
+    assert len(big) == 6 and len(me.polygons) > 20, len(me.polygons)
+    for p in big:                                     # the wide faces stay flat: only the edges catch the light
+        for li in p.loop_indices:
+            assert me.corner_normals[li].vector.dot(p.normal) > 0.999, me.corner_normals[li].vector.dot(p.normal)
+
+
+def test_an_organic_part_is_subdivided_instead():
+    _, ob = scene("stone", cube())
+    lm_common.finish(ob, subdivide=2)
+    assert [m.type for m in ob.modifiers] == ["SUBSURF", "WEIGHTED_NORMAL"], [m.type for m in ob.modifiers]
+
+
+def test_a_part_too_thin_for_its_bevel_is_left_alone():
+    _, ob = scene("rail", cube())
+    ob.scale = (4, 0.2, 0.2)
+    lm_common.finish(ob, bevel=0.15)
+    assert not ob.modifiers
+
+
+def test_surrounds_are_closed_solids_standing_out_from_the_wall():
+    for axis, out in (("a", -0.3), ("w", 0.3)):
+        coll, _ = scene(f"LM_{axis}", cube())
+        S = lm_common.Shapes(coll, 0.0)
+        mat = bpy.data.materials.new("stone")
+        for ob in (S.surround("arch", axis, 5.0, 2.0, 1.2, 4.0, 8.6, 0.2, out, mat), S.ring("rose", axis, 5.0, 2.0, 6.0, 1.1, 1.5, out, mat)):
+            bm = read(ob)
+            assert all(len(e.link_faces) == 2 for e in bm.edges) and bm.calc_volume(signed=True) > 0.05, ob.name
+            along = [v.co.y if axis == "a" else v.co.x for v in bm.verts]        # bearing 0: a runs north, w east
+            assert abs(min(along) - min(5.0, 5.0 + out)) < 1e-5 and abs(max(along) - max(5.0, 5.0 + out)) < 1e-5, (min(along), max(along))
+
+
+def test_only_a_hero_ships_normals():
+    coll, ob = scene("LM_normals", cube())
+    lm_common.finish(ob, bevel=0.1)
+    with tempfile.TemporaryDirectory() as d:
+        for hero in (True, False):
+            export_landmark_glb(coll.name, f"{d}/x.glb", normals=hero)
+            data = open(f"{d}/x.glb", "rb").read()
+            j = json.loads(data[20:20 + struct.unpack_from("<I", data, 12)[0]])
+            assert all(("NORMAL" in p["attributes"]) == hero for m in j["meshes"] for p in m["primitives"]), hero
 
 
 for name, fn in list(globals().items()):
