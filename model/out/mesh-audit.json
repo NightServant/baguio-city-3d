@@ -1,0 +1,1937 @@
+{
+ "landmarks": {
+  "baguio-athletic-bowl": {
+   "doubles": 2229,
+   "faces": 18849,
+   "flipped": 0,
+   "loose": 409,
+   "ngon": 0,
+   "nonmanifold": 2,
+   "objects": 337,
+   "px_per_m": {
+    "TEX_baguio_athletic_bowl_roof_0": [
+     256,
+     256,
+     256
+    ],
+    "TEX_baguio_athletic_bowl_roof_1": [
+     256,
+     256,
+     256
+    ],
+    "TEX_baguio_athletic_bowl_roof_2": [
+     256,
+     256,
+     256
+    ],
+    "TEX_baguio_athletic_bowl_wall": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 1501,
+   "tri": 17348,
+   "verts": 17436,
+   "zero_area": 0
+  },
+  "baguio-cathedral": {
+   "doubles": 65,
+   "faces": 1884,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 76,
+   "nonmanifold": 0,
+   "objects": 155,
+   "px_per_m": {
+    "TEX_cathedral_roof": [
+     227,
+     227,
+     256
+    ],
+    "TEX_cathedral_spire": [
+     170,
+     170,
+     171
+    ],
+    "TEX_cathedral_wall": [
+     114,
+     128,
+     128
+    ]
+   },
+   "quad": 879,
+   "tri": 929,
+   "verts": 2143,
+   "zero_area": 0
+  },
+  "baguio-city-hall": {
+   "doubles": 39,
+   "faces": 693,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 37,
+   "px_per_m": {
+    "TEX_cityhall_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_cityhall_steps": [
+     128,
+     128,
+     128
+    ],
+    "TEX_cityhall_wall": [
+     71,
+     71,
+     71
+    ]
+   },
+   "quad": 175,
+   "tri": 516,
+   "verts": 631,
+   "zero_area": 0
+  },
+  "baguio-museum": {
+   "doubles": 26,
+   "faces": 382,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 22,
+   "px_per_m": {
+    "TEX_museum_planks": [
+     256,
+     256,
+     256
+    ],
+    "TEX_museum_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_museum_stone": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 96,
+   "tri": 286,
+   "verts": 356,
+   "zero_area": 0
+  },
+  "baguio-public-market": {
+   "doubles": 0,
+   "faces": 4824,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 177,
+   "px_per_m": {
+    "TEX_market_roof_0": [
+     251,
+     256,
+     256
+    ],
+    "TEX_market_roof_1": [
+     251,
+     251,
+     256
+    ],
+    "TEX_market_roof_2": [
+     251,
+     256,
+     256
+    ],
+    "TEX_market_roof_3": [
+     251,
+     253,
+     256
+    ],
+    "TEX_market_roof_4": [
+     251,
+     256,
+     256
+    ],
+    "TEX_market_roof_5": [
+     251,
+     256,
+     256
+    ],
+    "TEX_market_vault": [
+     215,
+     251,
+     256
+    ],
+    "TEX_market_wall_0": [
+     128,
+     128,
+     128
+    ],
+    "TEX_market_wall_1": [
+     128,
+     128,
+     128
+    ],
+    "TEX_market_wall_2": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 4630,
+   "tri": 192,
+   "verts": 16186,
+   "zero_area": 0
+  },
+  "bencab-museum": {
+   "doubles": 0,
+   "faces": 736,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 22,
+   "px_per_m": {
+    "TEX_bencab_slate": [
+     66,
+     75,
+     75
+    ]
+   },
+   "quad": 88,
+   "tri": 648,
+   "verts": 560,
+   "zero_area": 0
+  },
+  "botanical-garden": {
+   "doubles": 247,
+   "faces": 3724,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 14,
+   "nonmanifold": 0,
+   "objects": 218,
+   "px_per_m": {
+    "TEX_botanical_green_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_botanical_paving": [
+     73,
+     85,
+     85
+    ],
+    "TEX_botanical_stone": [
+     128,
+     128,
+     128
+    ],
+    "TEX_botanical_white": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 1016,
+   "tri": 2694,
+   "verts": 3539,
+   "zero_area": 0
+  },
+  "burnham-park": {
+   "doubles": 1384,
+   "faces": 7090,
+   "flipped": 0,
+   "loose": 128,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 213,
+   "px_per_m": {
+    "TEX_burnham_pavilion_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_rim": [
+     108,
+     110,
+     128
+    ],
+    "TEX_burnham_roof_1": [
+     255,
+     255,
+     255
+    ],
+    "TEX_burnham_stall_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_wall": [
+     128,
+     128,
+     128
+    ],
+    "colormap": [
+     0,
+     0,
+     0
+    ]
+   },
+   "quad": 997,
+   "tri": 6091,
+   "verts": 7106,
+   "zero_area": 12
+  },
+  "burnham-park-east": {
+   "doubles": 462,
+   "faces": 6109,
+   "flipped": 0,
+   "loose": 136,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 136,
+   "px_per_m": {
+    "TEX_burnham_park_east_roof_0": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_east_roof_1": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_east_roof_2": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_east_wall": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 678,
+   "tri": 5431,
+   "verts": 5471,
+   "zero_area": 0
+  },
+  "burnham-park-fields": {
+   "doubles": 502,
+   "faces": 6819,
+   "flipped": 0,
+   "loose": 203,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 156,
+   "px_per_m": {
+    "TEX_burnham_park_fields_roof_0": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_fields_roof_1": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_fields_wall": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 894,
+   "tri": 5925,
+   "verts": 6049,
+   "zero_area": 0
+  },
+  "burnham-park-north": {
+   "doubles": 270,
+   "faces": 3641,
+   "flipped": 0,
+   "loose": 113,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 72,
+   "px_per_m": {
+    "TEX_burnham_park_north_roof_0": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_north_roof_1": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_north_roof_2": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_north_wall": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 464,
+   "tri": 3177,
+   "verts": 3489,
+   "zero_area": 0
+  },
+  "burnham-park-west": {
+   "doubles": 760,
+   "faces": 8547,
+   "flipped": 0,
+   "loose": 201,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 195,
+   "px_per_m": {
+    "TEX_burnham_park_west_roof_0": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_west_roof_1": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_west_roof_2": [
+     256,
+     256,
+     256
+    ],
+    "TEX_burnham_park_west_wall": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 1042,
+   "tri": 7503,
+   "verts": 8039,
+   "zero_area": 0
+  },
+  "camp-john-hay": {
+   "doubles": 4928,
+   "faces": 6773,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 73,
+   "nonmanifold": 0,
+   "objects": 460,
+   "px_per_m": {
+    "TEX_cjh_brick": [
+     128,
+     128,
+     128
+    ],
+    "TEX_cjh_flowers": [
+     111,
+     126,
+     128
+    ],
+    "TEX_cjh_grass": [
+     56,
+     63,
+     64
+    ],
+    "TEX_cjh_paving": [
+     85,
+     85,
+     85
+    ],
+    "TEX_cjh_pillar": [
+     171,
+     171,
+     171
+    ],
+    "TEX_cjh_roof": [
+     229,
+     243,
+     256
+    ],
+    "TEX_cjh_siding": [
+     85,
+     85,
+     85
+    ]
+   },
+   "quad": 2434,
+   "tri": 4266,
+   "verts": 10862,
+   "zero_area": 0
+  },
+  "diplomat-hotel-ruins": {
+   "doubles": 1592,
+   "faces": 6088,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 11,
+   "px_per_m": {
+    "TEX_diplomat_roof": [
+     0,
+     0,
+     85
+    ],
+    "TEX_diplomat_wall": [
+     0,
+     85,
+     85
+    ]
+   },
+   "quad": 2917,
+   "tri": 3171,
+   "verts": 6182,
+   "zero_area": 0
+  },
+  "good-shepherd-convent": {
+   "doubles": 1,
+   "faces": 832,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 65,
+   "px_per_m": {
+    "TEX_shepherd_green": [
+     253,
+     253,
+     256
+    ],
+    "TEX_shepherd_wall": [
+     75,
+     75,
+     75
+    ]
+   },
+   "quad": 326,
+   "tri": 506,
+   "verts": 800,
+   "zero_area": 0
+  },
+  "hotels-27353-14867": {
+   "doubles": 376,
+   "faces": 138,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 1,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     78,
+     80,
+     82
+    ],
+    "signs.png.003": [
+     22,
+     22,
+     22
+    ]
+   },
+   "quad": 135,
+   "tri": 2,
+   "verts": 554,
+   "zero_area": 0
+  },
+  "hotels-27355-14866": {
+   "doubles": 518,
+   "faces": 190,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 1,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     72,
+     76,
+     87
+    ],
+    "signs.png.004": [
+     27,
+     27,
+     27
+    ]
+   },
+   "quad": 183,
+   "tri": 6,
+   "verts": 758,
+   "zero_area": 0
+  },
+  "hotels-27357-14869": {
+   "doubles": 722,
+   "faces": 261,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     78,
+     79,
+     80
+    ],
+    "signs.png.005": [
+     16,
+     16,
+     16
+    ]
+   },
+   "quad": 257,
+   "tri": 2,
+   "verts": 1050,
+   "zero_area": 0
+  },
+  "hotels-27358-14865": {
+   "doubles": 996,
+   "faces": 363,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 3,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     75,
+     78,
+     85
+    ],
+    "signs.png.006": [
+     31,
+     37,
+     43
+    ]
+   },
+   "quad": 356,
+   "tri": 4,
+   "verts": 1460,
+   "zero_area": 0
+  },
+  "hotels-27358-14867": {
+   "doubles": 410,
+   "faces": 150,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 1,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     80,
+     80,
+     81
+    ],
+    "signs.png.007": [
+     22,
+     22,
+     22
+    ]
+   },
+   "quad": 147,
+   "tri": 2,
+   "verts": 602,
+   "zero_area": 0
+  },
+  "hotels-27358-14870": {
+   "doubles": 1198,
+   "faces": 444,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 4,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     74,
+     77,
+     79
+    ],
+    "signs.png.008": [
+     23,
+     39,
+     42
+    ]
+   },
+   "quad": 432,
+   "tri": 8,
+   "verts": 1784,
+   "zero_area": 0
+  },
+  "hotels-27358-14871": {
+   "doubles": 342,
+   "faces": 126,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 1,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     78,
+     81,
+     83
+    ],
+    "signs.png.011": [
+     45,
+     45,
+     45
+    ]
+   },
+   "quad": 123,
+   "tri": 2,
+   "verts": 506,
+   "zero_area": 0
+  },
+  "hotels-27358-14872": {
+   "doubles": 4918,
+   "faces": 1773,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 9,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     73,
+     77,
+     81
+    ],
+    "signs.png.012": [
+     17,
+     20,
+     26
+    ]
+   },
+   "quad": 1746,
+   "tri": 18,
+   "verts": 7110,
+   "zero_area": 0
+  },
+  "hotels-27358-14873": {
+   "doubles": 410,
+   "faces": 150,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 1,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     78,
+     81,
+     84
+    ],
+    "signs.png.013": [
+     28,
+     28,
+     28
+    ]
+   },
+   "quad": 147,
+   "tri": 2,
+   "verts": 602,
+   "zero_area": 0
+  },
+  "hotels-27359-14868": {
+   "doubles": 1510,
+   "faces": 555,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 5,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     74,
+     77,
+     87
+    ],
+    "signs.png.014": [
+     20,
+     31,
+     39
+    ]
+   },
+   "quad": 542,
+   "tri": 8,
+   "verts": 2232,
+   "zero_area": 0
+  },
+  "hotels-27359-14869": {
+   "doubles": 8678,
+   "faces": 3136,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 18,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     70,
+     78,
+     89
+    ],
+    "signs.png.015": [
+     19,
+     31,
+     39
+    ]
+   },
+   "quad": 3070,
+   "tri": 48,
+   "verts": 12568,
+   "zero_area": 0
+  },
+  "hotels-27359-14871": {
+   "doubles": 2350,
+   "faces": 857,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 7,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     68,
+     78,
+     89
+    ],
+    "signs.png.016": [
+     23,
+     25,
+     43
+    ]
+   },
+   "quad": 834,
+   "tri": 16,
+   "verts": 3440,
+   "zero_area": 0
+  },
+  "hotels-27360-14866": {
+   "doubles": 798,
+   "faces": 287,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     76,
+     77,
+     79
+    ],
+    "signs.png.017": [
+     16,
+     16,
+     16
+    ]
+   },
+   "quad": 283,
+   "tri": 4,
+   "verts": 1144,
+   "zero_area": 0
+  },
+  "hotels-27360-14867": {
+   "doubles": 4250,
+   "faces": 1531,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 8,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     75,
+     77,
+     82
+    ],
+    "signs.png.018": [
+     19,
+     31,
+     38
+    ]
+   },
+   "quad": 1509,
+   "tri": 14,
+   "verts": 6142,
+   "zero_area": 0
+  },
+  "hotels-27360-14868": {
+   "doubles": 6332,
+   "faces": 2304,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 17,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     74,
+     78,
+     83
+    ],
+    "signs.png.019": [
+     21,
+     25,
+     31
+    ]
+   },
+   "quad": 2253,
+   "tri": 34,
+   "verts": 9250,
+   "zero_area": 0
+  },
+  "hotels-27360-14869": {
+   "doubles": 34328,
+   "faces": 12421,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 78,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     73,
+     78,
+     115
+    ],
+    "signs.png.020": [
+     19,
+     26,
+     42
+    ]
+   },
+   "quad": 12171,
+   "tri": 172,
+   "verts": 49824,
+   "zero_area": 0
+  },
+  "hotels-27360-14870": {
+   "doubles": 8330,
+   "faces": 3009,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 17,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     69,
+     77,
+     83
+    ],
+    "signs.png.021": [
+     16,
+     24,
+     37
+    ]
+   },
+   "quad": 2951,
+   "tri": 41,
+   "verts": 12063,
+   "zero_area": 0
+  },
+  "hotels-27361-14864": {
+   "doubles": 1906,
+   "faces": 679,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     71,
+     77,
+     79
+    ],
+    "signs.png.022": [
+     29,
+     29,
+     29
+    ]
+   },
+   "quad": 673,
+   "tri": 6,
+   "verts": 2710,
+   "zero_area": 0
+  },
+  "hotels-27361-14867": {
+   "doubles": 172,
+   "faces": 66,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 1,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     76,
+     76,
+     76
+    ],
+    "signs.png.023": [
+     31,
+     31,
+     31
+    ]
+   },
+   "quad": 63,
+   "tri": 2,
+   "verts": 266,
+   "zero_area": 0
+  },
+  "hotels-27361-14868": {
+   "doubles": 1602,
+   "faces": 584,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 5,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     73,
+     79,
+     85
+    ],
+    "signs.png.024": [
+     22,
+     29,
+     54
+    ]
+   },
+   "quad": 571,
+   "tri": 8,
+   "verts": 2348,
+   "zero_area": 0
+  },
+  "hotels-27361-14869": {
+   "doubles": 15290,
+   "faces": 5537,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 31,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     72,
+     78,
+     103
+    ],
+    "signs.png.025": [
+     16,
+     28,
+     46
+    ]
+   },
+   "quad": 5413,
+   "tri": 93,
+   "verts": 22179,
+   "zero_area": 0
+  },
+  "hotels-27361-14870": {
+   "doubles": 3420,
+   "faces": 1239,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 8,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     71,
+     77,
+     85
+    ],
+    "signs.png.026": [
+     19,
+     33,
+     37
+    ]
+   },
+   "quad": 1215,
+   "tri": 16,
+   "verts": 4972,
+   "zero_area": 0
+  },
+  "hotels-27361-14871": {
+   "doubles": 3240,
+   "faces": 1176,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 7,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     69,
+     78,
+     93
+    ],
+    "signs.png.027": [
+     16,
+     29,
+     50
+    ]
+   },
+   "quad": 1150,
+   "tri": 19,
+   "verts": 4713,
+   "zero_area": 0
+  },
+  "hotels-27361-14872": {
+   "doubles": 586,
+   "faces": 213,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     76,
+     78,
+     80
+    ],
+    "signs.png.028": [
+     42,
+     42,
+     42
+    ]
+   },
+   "quad": 209,
+   "tri": 2,
+   "verts": 858,
+   "zero_area": 0
+  },
+  "hotels-27362-14868": {
+   "doubles": 936,
+   "faces": 337,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     76,
+     78,
+     79
+    ],
+    "signs.png.029": [
+     27,
+     27,
+     27
+    ]
+   },
+   "quad": 332,
+   "tri": 3,
+   "verts": 1353,
+   "zero_area": 0
+  },
+  "hotels-27362-14869": {
+   "doubles": 9780,
+   "faces": 3530,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 14,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     70,
+     78,
+     90
+    ],
+    "signs.png.030": [
+     23,
+     30,
+     38
+    ]
+   },
+   "quad": 3435,
+   "tri": 81,
+   "verts": 14095,
+   "zero_area": 0
+  },
+  "hotels-27362-14870": {
+   "doubles": 4524,
+   "faces": 1629,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 7,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     74,
+     78,
+     81
+    ],
+    "signs.png.031": [
+     16,
+     17,
+     27
+    ]
+   },
+   "quad": 1596,
+   "tri": 26,
+   "verts": 6518,
+   "zero_area": 0
+  },
+  "hotels-27363-14868": {
+   "doubles": 5348,
+   "faces": 1945,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 15,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     73,
+     78,
+     85
+    ],
+    "signs.png.032": [
+     18,
+     27,
+     27
+    ]
+   },
+   "quad": 1895,
+   "tri": 35,
+   "verts": 7805,
+   "zero_area": 0
+  },
+  "hotels-27363-14869": {
+   "doubles": 2240,
+   "faces": 821,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 7,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     71,
+     79,
+     136
+    ],
+    "signs.png.033": [
+     18,
+     36,
+     55
+    ]
+   },
+   "quad": 792,
+   "tri": 22,
+   "verts": 3290,
+   "zero_area": 0
+  },
+  "hotels-27363-14873": {
+   "doubles": 694,
+   "faces": 253,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     72,
+     74,
+     84
+    ],
+    "signs.png.034": [
+     38,
+     38,
+     38
+    ]
+   },
+   "quad": 245,
+   "tri": 6,
+   "verts": 1014,
+   "zero_area": 0
+  },
+  "hotels-27365-14867": {
+   "doubles": 654,
+   "faces": 237,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 2,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     77,
+     78,
+     79
+    ],
+    "signs.png.035": [
+     35,
+     35,
+     35
+    ]
+   },
+   "quad": 233,
+   "tri": 2,
+   "verts": 954,
+   "zero_area": 0
+  },
+  "hotels-54720-29738": {
+   "doubles": 7224,
+   "faces": 2613,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 17,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     75,
+     78,
+     85
+    ],
+    "signs.png.036": [
+     20,
+     25,
+     38
+    ]
+   },
+   "quad": 2567,
+   "tri": 29,
+   "verts": 10491,
+   "zero_area": 0
+  },
+  "hotels-54720-29739": {
+   "doubles": 2064,
+   "faces": 759,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 5,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     66,
+     77,
+     137
+    ],
+    "signs.png.037": [
+     22,
+     27,
+     40
+    ]
+   },
+   "quad": 728,
+   "tri": 26,
+   "verts": 3030,
+   "zero_area": 0
+  },
+  "hotels-54721-29738": {
+   "doubles": 10322,
+   "faces": 3736,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 26,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     74,
+     78,
+     115
+    ],
+    "signs.png.038": [
+     18,
+     25,
+     45
+    ]
+   },
+   "quad": 3663,
+   "tri": 47,
+   "verts": 15001,
+   "zero_area": 0
+  },
+  "hotels-54721-29739": {
+   "doubles": 14718,
+   "faces": 5313,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 30,
+   "nonmanifold": 0,
+   "objects": 4,
+   "px_per_m": {
+    "facade_hotel.png": [
+     73,
+     78,
+     90
+    ],
+    "signs.png.039": [
+     22,
+     26,
+     42
+    ]
+   },
+   "quad": 5213,
+   "tri": 70,
+   "verts": 21302,
+   "zero_area": 0
+  },
+  "igorot-stone-kingdom": {
+   "doubles": 0,
+   "faces": 4490,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 15,
+   "nonmanifold": 0,
+   "objects": 497,
+   "px_per_m": {
+    "TEX_isk_stone": [
+     107,
+     128,
+     128
+    ]
+   },
+   "quad": 2505,
+   "tri": 1970,
+   "verts": 4891,
+   "zero_area": 0
+  },
+  "la-trinidad-strawberry-farms": {
+   "doubles": 10,
+   "faces": 2413,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 225,
+   "nonmanifold": 0,
+   "objects": 222,
+   "px_per_m": {
+    "TEX_strawberry_beds": [
+     106,
+     107,
+     107
+    ]
+   },
+   "quad": 1333,
+   "tri": 855,
+   "verts": 2882,
+   "zero_area": 5
+  },
+  "lions-head-kennon-road": {
+   "doubles": 0,
+   "faces": 836,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 16,
+   "nonmanifold": 0,
+   "objects": 26,
+   "px_per_m": {
+    "TEX_lion_mane": [
+     70,
+     80,
+     85
+    ],
+    "TEX_lion_plinth": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 84,
+   "tri": 736,
+   "verts": 614,
+   "zero_area": 0
+  },
+  "lourdes-grotto": {
+   "doubles": 39,
+   "faces": 2338,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 4,
+   "nonmanifold": 0,
+   "objects": 305,
+   "px_per_m": {
+    "TEX_lourdes_paving": [
+     74,
+     78,
+     85
+    ],
+    "TEX_lourdes_pillar": [
+     128,
+     128,
+     128
+    ],
+    "TEX_lourdes_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_lourdes_white": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 1806,
+   "tri": 528,
+   "verts": 2944,
+   "zero_area": 0
+  },
+  "mile-hi-cjh-viewdeck": {
+   "doubles": 0,
+   "faces": 1590,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 4,
+   "nonmanifold": 0,
+   "objects": 183,
+   "px_per_m": {
+    "TEX_milehi_roof": [
+     254,
+     256,
+     256
+    ],
+    "TEX_milehi_wall": [
+     64,
+     64,
+     64
+    ]
+   },
+   "quad": 1010,
+   "tri": 576,
+   "verts": 1784,
+   "zero_area": 0
+  },
+  "mines-view-park": {
+   "doubles": 782,
+   "faces": 2974,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 4,
+   "nonmanifold": 0,
+   "objects": 271,
+   "px_per_m": {
+    "TEX_mines_curb": [
+     128,
+     128,
+     128
+    ],
+    "TEX_mines_paving": [
+     80,
+     85,
+     85
+    ],
+    "TEX_mines_rock": [
+     36,
+     40,
+     43
+    ]
+   },
+   "quad": 1514,
+   "tri": 1456,
+   "verts": 3744,
+   "zero_area": 0
+  },
+  "philippine-military-academy": {
+   "doubles": 0,
+   "faces": 3440,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 7,
+   "nonmanifold": 0,
+   "objects": 113,
+   "px_per_m": {
+    "TEX_pma_field": [
+     25,
+     25,
+     26
+    ],
+    "TEX_pma_grey": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 582,
+   "tri": 2851,
+   "verts": 2537,
+   "zero_area": 0
+  },
+  "session-road": {
+   "doubles": 0,
+   "faces": 1288,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 136,
+   "nonmanifold": 0,
+   "objects": 41,
+   "px_per_m": {
+    "TEX_session_awning_blue": [
+     250,
+     254,
+     256
+    ],
+    "TEX_session_awning_steel": [
+     252,
+     255,
+     256
+    ]
+   },
+   "quad": 858,
+   "tri": 294,
+   "verts": 1764,
+   "zero_area": 0
+  },
+  "session-road-buildings-1": {
+   "doubles": 8448,
+   "faces": 3169,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 32,
+   "nonmanifold": 0,
+   "objects": 6,
+   "px_per_m": {
+    "facade_apartment.png": [
+     73,
+     78,
+     139
+    ],
+    "facade_commercial.png": [
+     73,
+     79,
+     164
+    ],
+    "shopfront.png": [
+     69,
+     75,
+     91
+    ],
+    "signs.png": [
+     67,
+     67,
+     67
+    ]
+   },
+   "quad": 3050,
+   "tri": 87,
+   "verts": 12717,
+   "zero_area": 0
+  },
+  "session-road-buildings-2": {
+   "doubles": 7266,
+   "faces": 2751,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 27,
+   "nonmanifold": 0,
+   "objects": 6,
+   "px_per_m": {
+    "facade_apartment.png": [
+     73,
+     78,
+     105
+    ],
+    "facade_commercial.png": [
+     72,
+     79,
+     187
+    ],
+    "shopfront.png": [
+     69,
+     73,
+     91
+    ],
+    "signs.png.001": [
+     67,
+     67,
+     67
+    ]
+   },
+   "quad": 2645,
+   "tri": 79,
+   "verts": 11033,
+   "zero_area": 0
+  },
+  "session-road-buildings-3": {
+   "doubles": 7316,
+   "faces": 2764,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 24,
+   "nonmanifold": 0,
+   "objects": 6,
+   "px_per_m": {
+    "facade_apartment.png": [
+     69,
+     79,
+     137
+    ],
+    "facade_commercial.png": [
+     72,
+     79,
+     139
+    ],
+    "shopfront.png": [
+     67,
+     73,
+     80
+    ],
+    "signs.png.002": [
+     67,
+     67,
+     67
+    ]
+   },
+   "quad": 2659,
+   "tri": 81,
+   "verts": 11071,
+   "zero_area": 0
+  },
+  "session-road-buildings-4": {
+   "doubles": 2878,
+   "faces": 1174,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 26,
+   "nonmanifold": 0,
+   "objects": 6,
+   "px_per_m": {
+    "facade_apartment.png": [
+     74,
+     77,
+     87
+    ],
+    "facade_commercial.png": [
+     69,
+     79,
+     135
+    ],
+    "shopfront.png": [
+     66,
+     73,
+     79
+    ],
+    "signs.png.009": [
+     67,
+     67,
+     67
+    ]
+   },
+   "quad": 1090,
+   "tri": 58,
+   "verts": 4742,
+   "zero_area": 0
+  },
+  "session-road-buildings-5": {
+   "doubles": 4300,
+   "faces": 1709,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 21,
+   "nonmanifold": 0,
+   "objects": 6,
+   "px_per_m": {
+    "facade_apartment.png": [
+     68,
+     78,
+     143
+    ],
+    "facade_commercial.png": [
+     69,
+     80,
+     169
+    ],
+    "shopfront.png": [
+     65,
+     72,
+     79
+    ],
+    "signs.png.010": [
+     67,
+     67,
+     67
+    ]
+   },
+   "quad": 1570,
+   "tri": 118,
+   "verts": 6802,
+   "zero_area": 0
+  },
+  "sm-city-baguio": {
+   "doubles": 1596,
+   "faces": 8413,
+   "flipped": 0,
+   "loose": 3208,
+   "ngon": 74,
+   "nonmanifold": 0,
+   "objects": 306,
+   "px_per_m": {
+    "TEX_sm_deck": [
+     63,
+     64,
+     64
+    ],
+    "TEX_sm_parking": [
+     42,
+     43,
+     43
+    ],
+    "TEX_sm_wall": [
+     126,
+     128,
+     128
+    ],
+    "roof_logo.png.001": [
+     12,
+     12,
+     12
+    ],
+    "sign.png.001": [
+     52,
+     52,
+     52
+    ]
+   },
+   "quad": 2930,
+   "tri": 5409,
+   "verts": 12640,
+   "zero_area": 0
+  },
+  "tam-awan-village": {
+   "doubles": 0,
+   "faces": 2800,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 31,
+   "nonmanifold": 0,
+   "objects": 165,
+   "px_per_m": {
+    "TEX_tamawan_stone": [
+     128,
+     128,
+     128
+    ],
+    "TEX_tamawan_thatch": [
+     110,
+     116,
+     128
+    ]
+   },
+   "quad": 579,
+   "tri": 2190,
+   "verts": 2463,
+   "zero_area": 0
+  },
+  "teachers-camp": {
+   "doubles": 0,
+   "faces": 3676,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 0,
+   "nonmanifold": 0,
+   "objects": 52,
+   "px_per_m": {
+    "TEX_teachers_field": [
+     29,
+     32,
+     32
+    ]
+   },
+   "quad": 2004,
+   "tri": 1672,
+   "verts": 3239,
+   "zero_area": 0
+  },
+  "the-mansion": {
+   "doubles": 0,
+   "faces": 1777,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 18,
+   "nonmanifold": 0,
+   "objects": 173,
+   "px_per_m": {
+    "TEX_mansion_pier": [
+     128,
+     128,
+     128
+    ],
+    "TEX_mansion_roof": [
+     256,
+     256,
+     256
+    ],
+    "TEX_mansion_wall": [
+     128,
+     128,
+     128
+    ]
+   },
+   "quad": 939,
+   "tri": 820,
+   "verts": 1898,
+   "zero_area": 0
+  },
+  "wright-park": {
+   "doubles": 195,
+   "faces": 3202,
+   "flipped": 0,
+   "loose": 0,
+   "ngon": 14,
+   "nonmanifold": 0,
+   "objects": 163,
+   "px_per_m": {
+    "TEX_wright_brick": [
+     254,
+     256,
+     256
+    ],
+    "TEX_wright_rim": [
+     127,
+     128,
+     128
+    ]
+   },
+   "quad": 864,
+   "tri": 2324,
+   "verts": 3317,
+   "zero_area": 0
+  }
+ },
+ "total": {
+  "doubles": 206521,
+  "faces": 186157,
+  "flipped": 0,
+  "loose": 4398,
+  "ngon": 1203,
+  "nonmanifold": 2,
+  "objects": 4963,
+  "quad": 103291,
+  "tri": 81663,
+  "verts": 413919,
+  "zero_area": 17
+ }
+}
