@@ -23,10 +23,14 @@ for (const quality of ["full", "light"] as const)
       let last = "", same = 0; // the models have arrived when the counts stand still for 3 seconds
       await expect.poll(async () => { const now = JSON.stringify(await info()); same = now === last ? same + 1 : 0; last = now; return same; },
         { timeout: 45_000, intervals: [500] }).toBeGreaterThanOrEqual(6);
-      const { calls, triangles } = (await info())!;
-      console.log(`${quality}, ${name}: ${calls} calls, ${triangles} triangles`);
-      expect(triangles, `${name}: models drawn`).toBeGreaterThan(50_000);
-      expect(calls, `${name}: draw calls`).toBeLessThanOrEqual(LIMIT[quality].calls);
-      expect(triangles, `${name}: triangles`).toBeLessThanOrEqual(LIMIT[quality].triangles);
+      for (const theme of ["light", "dark"]) { // after dark the street lamps come on top
+        await page.evaluate((t) => { document.documentElement.dataset.theme = t; window.__map.redraw(); }, theme);
+        const { calls, triangles } = (await info())!;
+        console.log(`${quality}, ${name}, ${theme}: ${calls} calls, ${triangles} triangles`);
+        expect(triangles, `${name}: models drawn`).toBeGreaterThan(50_000);
+        expect(calls, `${name}: draw calls`).toBeLessThanOrEqual(LIMIT[quality].calls);
+        expect(triangles, `${name}: triangles`).toBeLessThanOrEqual(LIMIT[quality].triangles);
+      }
+      await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
     }
   });

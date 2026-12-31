@@ -1,6 +1,6 @@
 // Speed reading: how long one frame of the map takes, and the frame rate while a mouse drags it, at three street views.
 // Run with nothing else busy: node model/scripts/frame_time.mjs [runs=3]   (the middle run is reported)
-// Env: BASE (default http://localhost:3000), QUERY (e.g. "?quality=light"), CPU (slow the processor, e.g. 4), DPR (default 2).
+// Env: BASE (default http://localhost:3000), QUERY (e.g. "?quality=light"), CPU (slow the processor, e.g. 4), DPR (default 2), THEME=dark.
 // `frame` redraws the map and waits for the GPU (gl.finish), so it shows headroom that 60 fps hides.
 import { chromium } from "playwright";
 
@@ -11,7 +11,7 @@ const VIEWS = {
 };
 const runs = +(process.argv[2] ?? 3);
 const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: +(process.env.DPR ?? 2), colorScheme: "light" });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: +(process.env.DPR ?? 2), colorScheme: process.env.THEME ?? "light" });
 await page.goto(`${process.env.BASE ?? "http://localhost:3000"}/map${process.env.QUERY ?? ""}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
 await page.waitForSelector('[data-map-idle="true"]', { timeout: 120_000 });
 await page.evaluate(() => {

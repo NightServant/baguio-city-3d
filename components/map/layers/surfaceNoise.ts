@@ -1,8 +1,7 @@
 // Wear on the surfaces: one small noise picture, made here (nothing to download), tiled over the scene at whatever size a
 // surface asks for. Its mipmaps average it away where it would be too fine to see, so it never shimmers.
 // Red and green: two clouds of noise around a half. Blue: patches (Voronoi cells), a number each.
-import type { MeshStandardMaterial, Texture } from "three";
-import { mapQuality } from "@/lib/map/quality";
+import type { Texture } from "three";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
@@ -58,25 +57,3 @@ export const NOISE_PARS = `
 uniform sampler2D uNoise;
 vec3 noiseAt(vec2 at, float tile) { return texture2D(uNoise, at / tile).rgb - vec3(0.5, 0.5, 0.0); }
 `;
-
-/** A landmark's plain walls and roofs: slow patches of faded paint, moss on grey faces turned up, and on full a sheen that varies. */
-export function weathered(m: MeshStandardMaterial, k: ThreeKit) {
-  const full = mapQuality() === "full";
-  m.onBeforeCompile = (sh) => {
-    withNoise(k, sh);
-    sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\n${NOISE_PARS}`)
-      .replace("#include <color_fragment>", `#include <color_fragment>
-        vec3 nM = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-        bool level = abs(nM.y) > 0.5;
-        vec3 worn = noiseAt(level ? vPosM.xz : vec2(dot(vPosM.xz, normalize(vec2(-nM.z, nM.x) + 1e-6)), vPosM.y), 24.0);
-        {
-          float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-          float moss = level ? 0.25 * smoothstep(0.02, 0.25, worn.r) * step(hi - lo, 0.2 * hi) : 0.0;
-          diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + 0.24 * worn.g), vec3(0.078, 0.105, 0.042), moss); // #4F5B3A
-        }`);
-    if (full) sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>",
-      "#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + 0.4 * worn.r, 0.05, 1.0);");
-  };
-  m.customProgramCacheKey = () => (full ? "weathered-full" : "weathered");
-}

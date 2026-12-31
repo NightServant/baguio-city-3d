@@ -6,6 +6,10 @@ const RAD = Math.PI / 180;
 // places, put the sun at 127 degrees (median), where it stood 58 degrees high that morning.
 export const SUN = { azimuthDeg: 127, altitudeDeg: 58 };
 
+export const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+/** A colour out of 255, as the numbers a shader's vec3 takes. */
+export const linear = (r: number, g: number, b: number) => [r, g, b].map((c) => srgbToLinear(c / 255).toFixed(4)).join(", ");
+
 export type Direction = [number, number, number];
 
 /** A compass direction (clockwise from north) and a height above the horizon, as a unit vector. */

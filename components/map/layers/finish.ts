@@ -6,23 +6,27 @@ import { hazeOpacity, hazeRange } from "@/lib/map/haze";
 import { SKY } from "@/lib/map/sources";
 
 const linear22 = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-const uniforms = {
+export const sceneUniforms = {
   uHaze: { value: [1, 2, 0, SKY.fogGroundBlend] }, // near, far, opacity, where on the way it starts
   uHazeFog: { value: linear22(SKY.day.fog) },
   uHazeHorizon: { value: linear22(SKY.day.horizon) },
   uEye: { value: [0, 0, 0] }, // the camera, in the scene's metres
+  uMark: { value: 0 }, // a half while a glow will read the marks, else nothing
 };
 
 /** Once per frame: the camera's place, for reflections. three can't tell, as its whole view is one projection matrix. */
-export const placeEye = (x: number, y: number, z: number) => (uniforms.uEye.value = [x, y, z]);
+export const placeEye = (x: number, y: number, z: number) => (sceneUniforms.uEye.value = [x, y, z]);
+
+/** Once per frame: whether what shines marks itself for the glow (glow.ts), which reads and clears the marks. */
+export const placeMarks = (on: boolean) => (sceneUniforms.uMark.value = on ? 0.5 : 0);
 
 /** Once per frame, before the models are drawn. */
 export function placeHaze(view: Parameters<typeof hazeRange>[0], night: boolean) {
   const { near, far } = hazeRange(view);
-  uniforms.uHaze.value = [near, far, hazeOpacity(view.pitch), SKY.fogGroundBlend];
+  sceneUniforms.uHaze.value = [near, far, hazeOpacity(view.pitch), SKY.fogGroundBlend];
   const c = night ? SKY.night : SKY.day;
-  uniforms.uHazeFog.value = linear22(c.fog);
-  uniforms.uHazeHorizon.value = linear22(c.horizon);
+  sceneUniforms.uHazeFog.value = linear22(c.fog);
+  sceneUniforms.uHazeHorizon.value = linear22(c.horizon);
 }
 
 // vPosM: the fragment in the scene's metres (x east, y up from sea level, z south; lib/map/modelTransform.ts). vPosL: the
@@ -49,6 +53,7 @@ vec3 gPhotoRgb = vec3(0.0);
 uniform vec4 uHaze;
 uniform vec3 uHazeFog;
 uniform vec3 uHazeHorizon;
+uniform float uMark;
 `;
 const TONE = `
 #if defined( TONE_MAPPING )
@@ -56,15 +61,19 @@ const TONE = `
 #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, gPhotoRgb, gPhoto);
 `;
+// What shines marks itself for the glow (glow.ts): the picture's alpha falls to a half where a light covers the pixel.
 const HAZE = `
   gl_FragColor.rgb *= gShade;
+  float shines = clamp(max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)), 0.0, 1.0);
   if (uHaze.z > 0.0) {
     float w = 1.0 / gl_FragCoord.w;
     float d = uHaze.y * (w - uHaze.x) / ((uHaze.y - uHaze.x) * w);
     float f = clamp((d - uHaze.w) / (1.0 - uHaze.w), 0.0, 1.0);
     vec3 c = pow(mix(uHazeFog, uHazeHorizon, smoothstep(${SKY.horizonFogBlend}, 1.0, d)), vec3(1.0 / 2.2));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, c, f * f * uHaze.z);
+    shines *= 1.0 - f * f * uHaze.z;
   }
+  gl_FragColor.a *= 1.0 - uMark * shines;
 `;
 
 const finished = new WeakSet<Material>();
@@ -76,7 +85,7 @@ export function finishMaterial(m: Material) {
   const key = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, renderer) => {
     own(sh, renderer);
-    Object.assign(sh.uniforms, uniforms);
+    Object.assign(sh.uniforms, sceneUniforms);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>\nuniform vec3 uEye;\n${PLACE_PARS}`)
       .replace("#include <begin_vertex>", PLACE)

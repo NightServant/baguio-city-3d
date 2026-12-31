@@ -14,13 +14,17 @@ import { landmarksInReach } from "@/lib/map/landmarks";
 import { pictureArea } from "@/lib/map/shadow";
 import { cameraReach, seesBuildings, seesDetail } from "@/lib/map/lod";
 import { mapQuality } from "@/lib/map/quality";
-import { DAY, NIGHT, rimDirection, SUN, toModel } from "@/lib/map/light";
+import { DAY, linear, NIGHT, rimDirection, srgbToLinear, SUN, toModel } from "@/lib/map/light";
 import { originMatrix, sceneMatrix, scenePoint } from "@/lib/map/modelTransform";
 import { useMapStore } from "@/stores/useMapStore";
-import { finishMaterial, placeEye, placeHaze } from "./finish";
+import { finishMaterial, placeEye, placeHaze, placeMarks } from "./finish";
+import { createGlow } from "./glow";
+import { Lamps, lampsIn } from "./lamps";
+import { litPicture, weathered } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
+import { NIGHT_PARS, placeNight, withNight } from "./night";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
-import { NOISE_PARS, weathered, withNoise } from "./surfaceNoise";
+import { NOISE_PARS, withNoise } from "./surfaceNoise";
 import { water } from "./water";
 import { KIT_REACH, partCopies, type PartsIndex, type RecordTile } from "./kit";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
@@ -130,7 +134,6 @@ function floraMaterial(k: Kit) {
   return m;
 }
 
-const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const mercX = (lng: number) => (lng + 180) / 360;
 const mercY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
 const EARTH_M = 40_075_016.686;
@@ -183,7 +186,6 @@ vec3 surf(sampler2D t, vec3 mean, float m, vec2 p) {
 }
 `;
 const SURF = (n: SurfaceName, p: string) => `surf(uTex_${n}, uTexMean_${n}, uTexM_${n}, ${p})`;
-const linear = (r: number, g: number, b: number) => [r, g, b].map((c) => srgbToLinear(c / 255).toFixed(4)).join(", ");
 const isColour = (rgb: [number, number, number]) => `step(distance(vColor.rgb, vec3(${linear(...rgb)})), 0.02)`;
 function withSurfaces(sh: { uniforms: Record<string, unknown> }) {
   Object.assign(sh.uniforms, surfaceUniforms, { uSurfOn: surfacesOn });
@@ -217,12 +219,20 @@ float repaired(vec2 p) {
   float n = noiseAt(p, 64.0).b;
   return 1.0 + 0.08 * (step(11.0 / 12.0, n) - step(n, 1.0 / 12.0));
 }`;
+// After dark the lamps' heads shine, and one lens of each traffic signal: red, green, or now and then amber (build_roads.py
+// LAMP and SIGNALS). The strong first number is what the tone curve needs to show a lamp as #FFD9A0.
+const LAMPS = `if (uNight > 0.0) {
+            float turn = fract(sin(dot(floor(vPosM.xz / 8.0), vec2(127.1, 311.7))) * 43758.5453);
+            float lens = turn < 0.45 ? ${isColour([228, 40, 36])} : turn < 0.9 ? ${isColour([40, 196, 90])} : ${isColour([244, 170, 30])};
+            totalEmissiveRadiance += uNight * (${isColour([252, 240, 200])} * vec3(4.9, 0.5, 0.1) + lens * vColor.rgb * 2.0);
+          }`;
 function roadMaterial(m: MeshStandardMaterial, k: Kit) {
   m.flatShading = true;
   m.onBeforeCompile = (sh) => {
     withSurfaces(sh);
     withNoise(k, sh);
     withShade(sh);
+    withNight(sh);
     // paint wins its few centimetres over the asphalt at any distance: a small depth bias toward the camera
     sh.vertexShader = UP_VERTEX(sh.vertexShader).replace(
       "#include <project_vertex>",
@@ -235,7 +245,7 @@ function roadMaterial(m: MeshStandardMaterial, k: Kit) {
     const branches = ROAD_SURFACES.map(([n, keys, rgb]) =>
       `if (${keys.map((k) => `${isColour(k)} > 0.5`).join(" || ")}) diffuseColor.rgb = ${rgb} * ${SURF(n, "p")};`).join("\n          else ");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vUpV;\n${SURFACE_PARS}${NOISE_PARS}${REPAIRS}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vUpV;\n${SURFACE_PARS}${NOISE_PARS}${NIGHT_PARS}${REPAIRS}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -245,6 +255,7 @@ function roadMaterial(m: MeshStandardMaterial, k: Kit) {
           vec2 p = vPosM.xz; // one scene: neighbouring tiles lay the scans seamlessly
           ${branches}
           else pave = max(${isColour([232, 232, 226])}, max(${isColour([242, 186, 32])}, max(${isColour([84, 104, 60])}, ${isColour([214, 170, 48])})));
+          ${LAMPS}
         }
 #endif`,
       )
@@ -267,8 +278,9 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
     sh.uniforms.uWalls = { value: walls };
     withImageryUniforms(sh);
     withNoise(k, sh);
+    withNight(sh);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uWalls[4];\n${IMAGERY_PARS}${NOISE_PARS}`)
+      .replace("#include <common>", `#include <common>\nuniform vec3 uWalls[4];\n${IMAGERY_PARS}${NOISE_PARS}${NIGHT_PARS}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -301,6 +313,9 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
             vec3 detail = mix(mix(wall, glass, win), wall * 1.06, frame);
             float fade = clamp(2.0 - 4.0 * max(fwidth(c.x), fwidth(c.y)), 0.0, 1.0);
             diffuseColor.rgb = mix(mix(wall, vec3(0.30, 0.34, 0.40) * wall, 0.18), detail, fade); // far: the average, steady
+            // a third of the rooms are lit, brighter towards the ceiling; far off the wall takes their mean (a pane is 0.14 of its bay),
+            // some houses more and some less
+            totalEmissiveRadiance += uNight * mix(0.35 * 0.14 * (0.4 + 2.2 * hv.x * hv.x) * WINDOWS, (win - frame) * windowLight(fract(hw * 13.7), 0.35) * (0.6 + 0.8 * f.y), fade);
           } else if (abs(nM.y) < 0.99) {
             float r = u / 0.25;
             float fade = clamp(2.0 - 4.0 * fwidth(r), 0.0, 1.0);
@@ -359,6 +374,8 @@ interface World {
   batches: Map<string, Batch>;
   landmarks: Map<string, Landmark>; // in the order they were last hidden or added
   tiles: Set<string>; // the tiles the view wants now, by batch and address
+  lamps: Map<string, number[]>; // the street lamps of each road tile read so far
+  lampLight: Lamps;
   flora: Group | null;
   kit: Group | null; // the small parts on houses
   version: number; // changes with what stands in the scene, for the shadows
@@ -366,7 +383,8 @@ interface World {
 let world: World | null = null;
 function getWorld(k: Kit): World {
   if (world) return world;
-  const w: World = { scene: new k.Scene(), sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
+  const scene = new k.Scene();
+  const w: World = { scene, lamps: new Map(), lampLight: new Lamps(k, scene), sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
     batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, kit: null, version: 0 };
   w.key.position.set(...toModel(SUN.azimuthDeg, SUN.altitudeDeg));
   w.scene.add(w.sky, w.key, w.rim); // render() sets their light by theme
@@ -424,7 +442,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
   const nowhere = new k.Matrix4().makeScale(0, 0, 0); // until stand() knows the ground under it
   for (const p of parts) {
     const m = p.material, photo = isGroundMaterial(m.name), casts = !photo || isRoof(m.name);
-    const wet = m.name.endsWith("_water"), patch = photo ? imageryGround : wet ? water : m.map ? undefined : weathered;
+    const wet = m.name.endsWith("_water"), patch = photo ? imageryGround : wet ? water : m.map ? litPicture : weathered;
     if (m.map) {
       const mat = material(k, m, painted(p), rounded(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
@@ -496,7 +514,9 @@ const reportsLoad = () => process.env.NODE_ENV !== "production" || new URLSearch
 
 const SHADOWS_EVERY_MS = 400; // while models stream in
 
-function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInterface): CustomLayerInterface {
+type ModelsLayer = CustomLayerInterface & { glow: ReturnType<typeof createGlow> | null };
+
+function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInterface): ModelsLayer {
   let renderer: WebGLRenderer | null = null;
   let picture: ShadowPicture | null = null;
   let drawn = ""; // what the shadow picture shows
@@ -509,17 +529,21 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
     id: LAYER_ID,
     type: "custom",
     renderingMode: "3d",
+    glow: null, // full quality only
     onAdd(_map, gl) {
       renderer = new k.WebGLRenderer({ canvas: map.getCanvas(), context: gl });
       renderer.toneMapping = k.ACESFilmicToneMapping;
       renderer.autoClear = false;
       setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
       picture = new ShadowPicture(k, renderer, mapQuality() === "full");
+      if (mapQuality() === "full") this.glow = createGlow(gl as WebGL2RenderingContext);
     },
     onRemove() {
       clearTimeout(waiting);
       picture?.dispose();
       picture = null;
+      this.glow?.dispose();
+      this.glow = null;
       renderer?.dispose();
       renderer = null;
     },
@@ -547,7 +571,7 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
         map.triggerRepaint();
       }
     },
-    render(_gl, options) {
+    render(gl, options) {
       if (!renderer) return;
       // Mercator [0..1] -> clip, float64, times the scene's place in it, also float64: a float32 GPU matrix can't hold a
       // Mercator offset to the metre. Not options.modelViewProjectionMatrix: in MapLibre 5 that one works in world
@@ -560,6 +584,8 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       const night = document.documentElement.dataset.theme === "dark";
       const light = night ? NIGHT : DAY; // the photograph on the models is toned in its own shader
       placeImagery(night);
+      placeNight(night);
+      w.lampLight.place(night, w.lamps, w.tiles, map.getCanvas().height);
       placeHaze({ fov: options.fov, height: map.getCanvas().clientHeight, pitch: map.getPitch(), elevationM: map.getCenterElevation(),
         pixelsPerMetre: (512 * 2 ** map.getZoom()) / (EARTH_M * Math.cos((map.getCenter().lat * Math.PI) / 180)), farZ: options.farZ }, night);
       w.sky.color.set(light.sky.color);
@@ -571,8 +597,12 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       w.rim.intensity = light.rim.intensity;
       w.rim.position.set(...rimDirection(map.getBearing()));
       renderer.toneMappingExposure = light.exposure;
+      const glow = night && map.getZoom() >= NEAR_ZOOM ? this.glow : null;
+      glow?.clear();
+      placeMarks(!!glow);
       renderer.resetState();
       renderer.render(w.scene, camera);
+      glow?.run(gl.drawingBufferWidth, gl.drawingBufferHeight);
       renderer.resetState(); // hand the shared context back clean, as MapLibre's three.js-on-terrain example does
       if (report) {
         const { render: { calls, triangles }, memory: { geometries, textures } } = renderer.info;
@@ -633,7 +663,9 @@ export function useModelLayer(map: MapLibreMap) {
         const parts = await load(k, url);
         if (!parts || cancelled || isTornDown(map)) return;
         const b = batchOf(k, w, kind, kind, kind === "massing", () => material(k, parts[0].material, true, false, kind === "road" ? roadMaterial : massingMaterial));
-        if (!b.has(key)) b.add(key, parts, new k.Matrix4().fromArray(sceneMatrix({ lng: t.anchor[0], lat: t.anchor[1], rotationDeg: 0 }, 0)));
+        const place = new k.Matrix4().fromArray(sceneMatrix({ lng: t.anchor[0], lat: t.anchor[1], rotationDeg: 0 }, 0));
+        if (!b.has(key)) b.add(key, parts, place);
+        if (kind === "road" && !w.lamps.has(key)) w.lamps.set(key, lampsIn(k, parts, place));
       }
       if (cancelled || isTornDown(map)) return;
       const b = w.batches.get(kind)!, on = w.tiles.has(key);
