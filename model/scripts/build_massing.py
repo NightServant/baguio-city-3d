@@ -14,7 +14,7 @@ Rules shared with the landmarks (owner, 2026-10-06):
 - **The map's own ground.** AWS Terrarium z14 (model/scripts/fetch_terrarium.py), sampled bilinear as MapLibre does.
 - **Detail at no byte cost.** Each vertex carries its building's roof colour (RGB) and, in alpha, its wall colour
   (WALLS index x 64) and its floor's height modulo a storey (6 bits). The app's shader (ModelLayer.ts) draws the walls in
-  that colour with a window per 3 m bay and 3.2 m storey, rows level from the floor, and ribs on pitched roofs, so walls
+  that colour with a window per 3.4 m bay and 3.2 m storey, rows level from the floor, and ribs on pitched roofs, so walls
   and roof share their corner vertices and no texture or UVs ship.
 - **Tiles split to fit.** Near tiles start at z15 and split (quadtree) until each holds <= NEAR_MAX buildings; far tiles
   (boxes on the larger buildings) start at z13 and split at FAR_MAX, so a view needs few draw calls."""
@@ -41,7 +41,7 @@ FAR_ZOOM = 13        # far tiles start here (about 4.9 km) and split while over 
 NEAR_MAX, FAR_MAX = 700, 4000
 SKIRT_M = 9.0        # buried wall below the lowest corner: `measure` p99 z14-vs-z12 gap 8.8 m (stretched), rounded up
 STOREY_M = 3.2       # spec §6
-BAY_M = 3.0          # ESTIMATE: one window per bay
+BAY_M = 3.4          # ESTIMATE: one window per bay, as the districts and lm_common.detail()
 ROOF_PITCH = math.radians(18)
 FAR_MIN_AREA = 60.0  # far LOD drops smaller buildings (sub-pixel at the default zoom 13.5: ~6.7 m per pixel)
 FAR_BOX_AREA = 200.0 # far LOD: smaller ones are their roof only (walls are sub-pixel); larger ones a box

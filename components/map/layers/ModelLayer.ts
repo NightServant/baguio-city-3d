@@ -19,6 +19,7 @@ import { originMatrix, sceneMatrix, scenePoint } from "@/lib/map/modelTransform"
 import { useMapStore } from "@/stores/useMapStore";
 import { finishMaterial, placeEye, placeHaze } from "./finish";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
+import { NOISE_PARS, weathered, withNoise } from "./surfaceNoise";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
 import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
 import { isTornDown } from "./teardown";
@@ -185,7 +186,7 @@ const ROAD_RGB: [number, number, number] = [74, 74, 76]; // on screen in dayligh
 const PAVER_RGB: [number, number, number] = [168, 163, 153];
 const OWN_COLOUR = "vColor.rgb";
 const ROAD_SURFACES: [SurfaceName, [number, number, number][], string][] = [
-  ["asphalt", [[66, 66, 68], [150, 150, 146]], `vec3(${linear(...ROAD_RGB)})`], // ASPHALT, CONCRETE
+  ["asphalt", [[66, 66, 68], [150, 150, 146]], `vec3(${linear(...ROAD_RGB)}) * repaired(p)`], // ASPHALT, CONCRETE
   ["pavers", [[188, 184, 174], [176, 160, 144], [170, 166, 156]], `vec3(${linear(...PAVER_RGB)})`], // PAVING, SETTS, STEP_STONE
   ["hex", [[178, 170, 156]], OWN_COLOUR], // HEX
   ["brick", [[156, 92, 72]], OWN_COLOUR], // BRICK
@@ -198,10 +199,17 @@ const UP_VERTEX = (vs: string) =>
     .replace("#include <common>", "#include <common>\nvarying vec3 vUpV;")
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvUpV = normalize(normalMatrix * vec3(0.0, 1.0, 0.0));");
 const UP_NORMAL = (weight: string) => `#include <normal_fragment_begin>\n  normal = normalize(mix(normal, normalize(vUpV), ${weight}));`;
-function roadMaterial(m: MeshStandardMaterial) {
+// Asphalt's repairs: patches of about 8 m, one in six a little darker or lighter.
+const REPAIRS = `
+float repaired(vec2 p) {
+  float n = noiseAt(p, 64.0).b;
+  return 1.0 + 0.08 * (step(11.0 / 12.0, n) - step(n, 1.0 / 12.0));
+}`;
+function roadMaterial(m: MeshStandardMaterial, k: Kit) {
   m.flatShading = true;
   m.onBeforeCompile = (sh) => {
     withSurfaces(sh);
+    withNoise(k, sh);
     withShade(sh);
     // paint wins its few centimetres over the asphalt at any distance: a small depth bias toward the camera
     sh.vertexShader = UP_VERTEX(sh.vertexShader).replace(
@@ -215,7 +223,7 @@ function roadMaterial(m: MeshStandardMaterial) {
     const branches = ROAD_SURFACES.map(([n, keys, rgb]) =>
       `if (${keys.map((k) => `${isColour(k)} > 0.5`).join(" || ")}) diffuseColor.rgb = ${rgb} * ${SURF(n, "p")};`).join("\n          else ");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vUpV;\n${SURFACE_PARS}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vUpV;\n${SURFACE_PARS}${NOISE_PARS}${REPAIRS}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -236,7 +244,7 @@ function roadMaterial(m: MeshStandardMaterial) {
 
 // Massing detail drawn per pixel (model/scripts/build_massing.py): a vertex's RGB is its building's roof colour, and
 // its alpha packs the wall colour (index x 64) and the floor's height modulo a storey (6 bits). Walls get a window per
-// 3 m bay and 3.2 m storey, rows level from the floor; pitched roofs get corrugation ribs; both fade to their average
+// 3.4 m bay and 3.2 m storey, rows level from the floor; pitched roofs get corrugation ribs; both fade to their average
 // colour where a bay or rib is smaller than a pixel. Flat shading comes from the position's screen derivatives.
 const UP_PER_SOUTH_M = Math.tan((16.4023 * Math.PI) / 180) / 6371008.8; // modelTransform's vertical scale at ORIGIN, per metre
 const WALLS = ["#d6ccb6", "#c4c4be", "#e0d6aa", "#e8e4dc"]; // build_massing.WALLS (sRGB)
@@ -246,8 +254,9 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWalls = { value: walls };
     withImageryUniforms(sh);
+    withNoise(k, sh);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uWalls[4];\n${IMAGERY_PARS}`)
+      .replace("#include <common>", `#include <common>\nuniform vec3 uWalls[4];\n${IMAGERY_PARS}${NOISE_PARS}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -267,8 +276,10 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
           vec2 t = normalize(vec2(-nM.z, nM.x) + 1e-6);
           float u = dot(vPosL.xz, t);
           if (abs(nM.y) < 0.5) {
-            vec2 c = vec2(u / 3.0, (up - floorOff) / 3.2);
+            vec2 c = vec2(u / 3.4, (up - floorOff) / 3.2); // the districts' bay (model/blender/landmarks/district.py)
             vec2 f = fract(c);
+            // rain's streaks, strongest under the sills
+            wall *= 1.0 - 0.4 * noiseAt(vec2(u, up / 6.0), 2.0).r * mix(1.0, 0.5, step(0.297, f.y));
             float win = step(abs(f.x - 0.5), 0.217) * step(0.297, f.y) * step(f.y, 0.734);
             float frame = win * (1.0 - step(abs(f.x - 0.5), 0.19) * step(0.33, f.y) * step(f.y, 0.70));
             // each window its own: glass tone, and some with drawn curtains
@@ -398,7 +409,8 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
   const plain = new Map<Batch, Part[]>();
   const nowhere = new k.Matrix4().makeScale(0, 0, 0); // until stand() knows the ground under it
   for (const p of parts) {
-    const m = p.material, patch = isGroundMaterial(m.name) ? imageryGround : undefined, casts = !patch || isRoof(m.name);
+    const m = p.material, photo = isGroundMaterial(m.name), casts = !photo || isRoof(m.name);
+    const patch = photo ? imageryGround : m.map || m.name.endsWith("_water") ? undefined : weathered;
     if (m.map) {
       const mat = material(k, m, painted(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
@@ -412,7 +424,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
     }
     // a tenth of roughness either way can't be seen, and lets the landmarks share their draw calls
     const roughness = Math.round(m.roughness * 10) / 10;
-    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, !!patch, casts, painted(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), patch, roughness));
+    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, photo, patch === weathered, casts, painted(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), patch, roughness));
     plain.set(b, [...(plain.get(b) ?? []), p]);
   }
   for (const [b, ps] of plain) {
