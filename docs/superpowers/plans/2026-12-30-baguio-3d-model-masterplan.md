@@ -83,7 +83,7 @@ Each phase ends in something that can ship. The biggest visible gains for the le
 | 1 | [Light and air](2026-12-30-baguio-3d-model-phase-1-light-and-air.md) | small | done 2026-12-31 |
 | 2 | [Clean meshes](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md) | medium | done 2026-12-31 |
 | 3 | [One scene, detail levels, shadows](2026-12-30-baguio-3d-model-phase-3-one-scene.md) | large | done 2026-12-31 |
-| 4 | [Surfaces, parts kit, heroes](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md) | large | not started |
+| 4 | [Surfaces, parts kit, heroes](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md) | large | paused 2026-12-31: surfaces, kit and five of six heroes done |
 | 5 | [Night glow](2026-12-30-baguio-3d-model-phase-5-glow.md) | medium | not started |
 | 6 | [Motion](2026-12-30-baguio-3d-model-phase-6-motion.md) | medium | not started |
 | 7 | [Release](2026-12-30-baguio-3d-model-phase-7-release.md) | small | not started |

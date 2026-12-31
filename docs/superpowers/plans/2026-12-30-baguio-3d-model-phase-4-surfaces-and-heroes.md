@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md). **Next:** [Phase 7](2026-12-30-baguio-3d-model-phase-7-release.md), once Phases 5 and 6 are done too.
+**Status:** paused by the owner 2026-12-31. Done: Tasks 1 to 6, and Task 7 for five of the six heroes. Left: Burnham Park (Task 7), then Tasks 8 to 10. **Needs:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md). **Next:** [Phase 7](2026-12-30-baguio-3d-model-phase-7-release.md), once Phases 5 and 6 are done too.
 
 **Goal:** give the city worn, varied surfaces, real balconies and water tanks, and six landmarks good enough to look at closely.
 
