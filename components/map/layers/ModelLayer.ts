@@ -20,6 +20,7 @@ import { useMapStore } from "@/stores/useMapStore";
 import { finishMaterial, placeEye, placeHaze } from "./finish";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
 import { NOISE_PARS, weathered, withNoise } from "./surfaceNoise";
+import { water } from "./water";
 import { KIT_REACH, partCopies, type PartsIndex, type RecordTile } from "./kit";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
 import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
@@ -420,7 +421,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
   const nowhere = new k.Matrix4().makeScale(0, 0, 0); // until stand() knows the ground under it
   for (const p of parts) {
     const m = p.material, photo = isGroundMaterial(m.name), casts = !photo || isRoof(m.name);
-    const patch = photo ? imageryGround : m.map || m.name.endsWith("_water") ? undefined : weathered;
+    const wet = m.name.endsWith("_water"), patch = photo ? imageryGround : wet ? water : m.map ? undefined : weathered;
     if (m.map) {
       const mat = material(k, m, painted(p), rounded(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
@@ -434,7 +435,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
     }
     // a tenth of roughness either way can't be seen, and lets the landmarks share their draw calls
     const roughness = Math.round(m.roughness * 10) / 10;
-    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, photo, patch === weathered, casts, painted(p), rounded(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), rounded(p), patch, roughness));
+    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, photo, wet, casts, painted(p), rounded(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), rounded(p), patch, roughness));
     plain.set(b, [...(plain.get(b) ?? []), p]);
   }
   for (const [b, ps] of plain) {

@@ -101,3 +101,25 @@ Owner reports, in order:
 5. To fit the caps, ground skirts now run only along each model's outline; inside it the classes meet within centimetres.
 
 Checked live: the park is continuous green with grey walks, the lake, the rink's ring roof, the Melvin Jones field and the Athletic Bowl's red track.
+
+## The lake after its rehabilitation (2026-12-31, corrected by the owner: "Olive green color is before Burnham rehab, check latest Burnham photos")
+- [S9] The lake closed on 1 October 2025 and reopened on 1 September 2026: the lake walls rebuilt, barriers and drains against silt, a walkway round the lake, a new docking area, and boats of new design.
+  - Rappler, 2 September 2026, https://www.rappler.com/philippines/luzon/baguio-city-reopens-burnham-lake-park/
+  - Manila Bulletin, 1 September 2026, https://mb.com.ph/2026/09/01/iconic-burnham-lake-in-baguio-city-is-opened-to-public-after-p150-m-rehab (photo: a swan boat and duck-headed boats under fog) and 18 August 2026, https://mb.com.ph/2026/08/18/burnham-lake-rehab-clarified-improvements-highlighted (photo: the railing)
+  - Wikimedia Commons, "Burnham Lake, Baguio City, Nov 2026.jpg", taken 7 November 2026, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Burnham_Lake,_Baguio_City,_Nov_2026.jpg
+
+What the photos show, and the model now has:
+- slate-blue, rippled water (no turquoise, no olive) and no fountain;
+- a paved promenade all round behind a dark railing with a red-brown top rail;
+- weeping bottlebrush round the shore, and a low brick-red building on it;
+- white swan boats with tall wings, and covered rowboats with the head of a duck, a shark or a dragon at the bow.
+
+This replaces the estimates above for the rim, the stalls, the blue-roofed pavilion, the ring of pines, the boats and the water's colour.
+
+Estimates:
+- **Level:** the map's terrain has a hill under the lake, so the water stands 1 to 10 m above the shore. The park's own ground is raised to meet it: a bank falling 1 in 1.5 from the promenade.
+- **Promenade:** 3 m wide, 0.9 m above the water; the railing 1.08 m high with posts every 2.5 m.
+- **Boats:** 36, at least 8 m apart; swans 3 m long, rowboats 5 m. The mix is 4 swans, 2 ducks, 2 red dragons, 1 shark and 1 yellow dragon in ten. Seven of the 36 are swans moored along a 22 m dock on the west corner's shore.
+- **Brick building:** 10 × 6.5 m, 3.2 m above the promenade; its place on the south-west shore is read from one photo.
+
+Checked 2026-12-31: strict mesh audit clean; two builds identical; 5,087 triangles; 57,176 bytes (geometry 54,964 of the 61,440 allowed).

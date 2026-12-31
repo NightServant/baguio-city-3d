@@ -113,11 +113,12 @@ def rel_ground(fp, pts, low=False):
     two DEMs, for depths and tree bases, so nothing floats in the Blender review either."""
     mp = map_ground(fp, list(pts) + [(0.0, 0.0)])
     rel = [(m - mp[-1]) * EXAG for m in mp[:-1]]
+    raised = fp.get("raised", lambda x, y, z: z)     # ground a model builds up itself (burnham_park.py: the lake's bank)
     if not low:
-        return rel
+        return [raised(x, y, z) for (x, y), z in zip(pts, rel)]
     ax, ay = fp["anchor_tm"]
     cop = terrain_z([(ax + x, ay + y) for x, y in pts] + [(ax, ay)])
-    return [min(m, (c - cop[-1]) * EXAG) if c is not None else m for m, c in zip(rel, cop[:-1])]
+    return [raised(x, y, min(m, (c - cop[-1]) * EXAG) if c is not None else m) for (x, y), m, c in zip(pts, rel, cop[:-1])]
 
 
 def drape(S, fp, name, ring, mat, step=8.0, lift=0.15):

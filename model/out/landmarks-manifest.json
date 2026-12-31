@@ -16,25 +16,25 @@
       "slug": "baguio-cathedral",
       "lng": 120.598528,
       "lat": 16.412729,
-      "url": "/models/landmarks/baguio-cathedral.78f43fdf.glb",
+      "url": "/models/landmarks/baguio-cathedral.33b165a0.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
       "triangles": 4573,
-      "bytes": 62320,
-      "geometryBytes": 58834,
-      "sha256": "78f43fdf7274209d924daa90e13a86d6db514e11ab47b862ec0211d2885eac90"
+      "bytes": 57916,
+      "geometryBytes": 54430,
+      "sha256": "33b165a0284440ba448480db007a69249e9bf09cefb6f5c40ff25b4b2caf6f03"
     },
     {
       "slug": "baguio-city-hall",
       "lng": 120.591335,
       "lat": 16.413792,
-      "url": "/models/landmarks/baguio-city-hall.2ff430a0.glb",
+      "url": "/models/landmarks/baguio-city-hall.52ec0b91.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
       "triangles": 6932,
-      "bytes": 70396,
-      "geometryBytes": 67214,
-      "sha256": "2ff430a07423bebb935c003d0ab3bc4526de679e675d7792cf9906d15814ba03"
+      "bytes": 66644,
+      "geometryBytes": 63462,
+      "sha256": "52ec0b91a0f529485cb2d4a0781029a4818fc4caa635765421bb489bc562a229"
     },
     {
       "slug": "baguio-museum",
@@ -88,13 +88,13 @@
       "slug": "burnham-park",
       "lng": 120.594665,
       "lat": 16.410741,
-      "url": "/models/landmarks/burnham-park.96bb5587.glb",
+      "url": "/models/landmarks/burnham-park.8a7c43d9.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 4468,
-      "bytes": 45464,
-      "geometryBytes": 40848,
-      "sha256": "96bb5587f6366a34e54c7fe518520d98e8585c2edc9c8d0ac7a0b233945c88b9"
+      "triangles": 5087,
+      "bytes": 57176,
+      "geometryBytes": 54964,
+      "sha256": "8a7c43d9e14ecee7d6d60465b9bf87d3d954afb8f3eeb36f4ae61e00008ca12f"
     },
     {
       "slug": "burnham-park-east",
@@ -616,13 +616,13 @@
       "slug": "lions-head-kennon-road",
       "lng": 120.606002,
       "lat": 16.367607,
-      "url": "/models/landmarks/lions-head-kennon-road.a4aa0f26.glb",
+      "url": "/models/landmarks/lions-head-kennon-road.89ff89dc.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
       "triangles": 7492,
-      "bytes": 47816,
-      "geometryBytes": 46950,
-      "sha256": "a4aa0f2654ff99d45ac15c30c3d10929a55a8f746d7fc143a294142facd1b68a"
+      "bytes": 45312,
+      "geometryBytes": 44446,
+      "sha256": "89ff89dca0a4d850d4c282c86359e48192e5184b7d6a662aa2a43f79213f61b4"
     },
     {
       "slug": "lourdes-grotto",
@@ -652,13 +652,13 @@
       "slug": "mines-view-park",
       "lng": 120.62745,
       "lat": 16.419638,
-      "url": "/models/landmarks/mines-view-park.b61f46f5.glb",
+      "url": "/models/landmarks/mines-view-park.df996434.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
       "triangles": 5705,
-      "bytes": 88388,
-      "geometryBytes": 58150,
-      "sha256": "b61f46f5501979dfda20c33f8be7964ab1dbac2bcefdbbaa5b5989f29a51b37b"
+      "bytes": 84132,
+      "geometryBytes": 53894,
+      "sha256": "df99643444384a9f2adce75b52dcefd7b0c878ba59c5d863b7cd51bd12920422"
     },
     {
       "slug": "philippine-military-academy",
@@ -784,13 +784,13 @@
       "slug": "the-mansion",
       "lng": 120.621522,
       "lat": 16.412366,
-      "url": "/models/landmarks/the-mansion.2239ddf5.glb",
+      "url": "/models/landmarks/the-mansion.a80ececb.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
       "triangles": 9206,
-      "bytes": 85336,
-      "geometryBytes": 82434,
-      "sha256": "2239ddf535d079dd22fd3a0539bfbf5f4d73d50dd52b327a7f4005de1e4b718d"
+      "bytes": 80748,
+      "geometryBytes": 77846,
+      "sha256": "a80ececbd42d03452f72ea83675cb87157f304ae614d5522176963e3bb1b48cd"
     },
     {
       "slug": "wright-park",

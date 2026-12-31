@@ -10,6 +10,8 @@ from pathlib import Path
 import bpy
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mesh_clean import GROUND  # noqa: E402
 
 
 def export_landmark_glb(collection_name, out_path, normals=False, image_format="WEBP", image_quality=80):
@@ -39,6 +41,16 @@ def export_landmark_glb(collection_name, out_path, normals=False, image_format="
             n = j["accessors"][p["indices"]]["count"] if "indices" in p else j["accessors"][p["attributes"]["POSITION"]]["count"]
             tris += n // 3
     assert j.get("nodes"), f"empty GLB for {collection_name!r}: no visible objects?"
+    if normals:                                        # only rounded parts use them; gltfpack drops what is left unused
+        plain = {i for i, m in enumerate(j["materials"]) if GROUND.match(m["name"]) or m["name"] == "MAT_flora" or m["name"].endswith("_water")}
+        for m in j["meshes"]:
+            for p in m["primitives"]:
+                if p.get("material") in plain:
+                    p["attributes"].pop("NORMAL", None)
+        text = json.dumps(j, separators=(",", ":")).encode()
+        text += b" " * (-len(text) % 4)
+        data = struct.pack("<4sII", b"glTF", 2, 20 + len(text) + len(data) - 20 - jlen) + struct.pack("<I4s", len(text), b"JSON") + text + data[20 + jlen:]
+        Path(out_path).write_bytes(data)
     return {"bytes": len(data), "triangles": tris, "nodes": len(j["nodes"]), "sha256": hashlib.sha256(data).hexdigest()}
 
 

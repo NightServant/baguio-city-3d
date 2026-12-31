@@ -3828,7 +3828,8 @@
   },
   "burnham-park": {
     "tier": 1,
-    "scope": "Burnham Park around the lake: the lake, its rim, boats, stalls and pavilion, and the lawns, gardens, walks, bike and kart tracks, kiosks and trees from the lake north to Igorot Garden.",
+    "hero": true,
+    "scope": "Burnham Park around the lake: the lake as reopened in September 2026, its promenade, dock and boats, and the lawns, gardens, walks, bike and kart tracks, kiosks and trees from the lake north to Igorot Garden.",
     "osm_ids": [
       "way/330642136",
       "way/330642119"

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { Box3, Matrix4, type Mesh, type InstancedMesh, type MeshStandardMaterial, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { isGroundMaterial } from "@/components/map/layers/imageryAtlas";
 import { glbJson, readGlb } from "@/lib/map/glb";
 import * as kit from "@/lib/map/threeKit";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -68,13 +69,14 @@ describe("readGlb", () => {
     });
   });
 
-  it("reads a hero's normals, and gives none where the file has none", async () => {
+  it("reads a hero's normals, which its photographed ground, faceted trees and water do without", async () => {
     const heroes = Object.entries(JSON.parse(readFileSync("model/landmarks.json", "utf8")) as Record<string, { hero?: boolean }>).filter(([, l]) => l.hero).map(([s]) => s);
     expect(heroes).toContain("baguio-cathedral");
     for (const slug of [...heroes, "session-road"]) {
       for (const p of await readGlb(kit, bytes(landmark(slug)))) {
         const n = p.geometry.getAttribute("normal");
-        expect(!!n, `${slug} ${p.material.name}`).toBe(slug !== "session-road");
+        const plain = isGroundMaterial(p.material.name) || p.material.name === "MAT_flora" || p.material.name.endsWith("_water");
+        expect(!!n, `${slug} ${p.material.name}`).toBe(slug !== "session-road" && !plain);
         if (n) for (const i of [0, n.count >> 1, n.count - 1]) expect(new Vector3().fromBufferAttribute(n, i).length()).toBeCloseTo(1, 1);
       }
     }
