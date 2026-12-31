@@ -20,6 +20,7 @@ import { useMapStore } from "@/stores/useMapStore";
 import { finishMaterial, placeEye, placeHaze } from "./finish";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
 import { NOISE_PARS, weathered, withNoise } from "./surfaceNoise";
+import { KIT_REACH, partCopies, type PartsIndex, type RecordTile } from "./kit";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
 import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
 import { isTornDown } from "./teardown";
@@ -85,18 +86,25 @@ const loadFloraIndex = () =>
   (floraIndex ??= fetch(FLORA_INDEX_URL)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null));
-const floraTiles = new Map<string, Promise<Uint8Array | null>>();
-const loadFloraTile = (url: string) => {
-  let p = floraTiles.get(url);
+const recordFiles = new Map<string, Promise<Uint8Array | null>>();
+const loadRecords = (url: string) => {
+  let p = recordFiles.get(url);
   if (!p) {
     p = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((b) => (b ? new Uint8Array(b) : null))
       .catch(() => null);
-    floraTiles.set(url, p);
+    recordFiles.set(url, p);
   }
   return p;
 };
+let partsIndex: Promise<PartsIndex | null> | null = null;
+const loadPartsIndex = () =>
+  (partsIndex ??= fetch("/models/kit/index.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null));
+type Copies = { geo: Map<string, BufferGeometry>; mat: MeshStandardMaterial };
+let partsKit: Promise<Copies | null> | null = null;
 let floraKit: Promise<{ geo: Map<string, BufferGeometry>; mat: MeshStandardMaterial } | null> | null = null;
 
 // One material for every plant and rock: vertex colours whose alpha marks the parts the instance's species colour tints
@@ -262,7 +270,7 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
         `#include <color_fragment>
 #ifdef USE_COLOR_ALPHA
         {
-          vec3 nM = normalize(cross(dFdx(vPosL), dFdy(vPosL)));
+          vec3 nM = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); // from the camera: small, exact numbers up close
           // the tile's own height above the sea: the scene's grows north by the metre's own change, 0.4 m at 6 km
           float up = vPosM.y * (1.0 + vPosM.z * ${UP_PER_SOUTH_M.toExponential(4)});
           float a = floor(vColor.a * 255.0 + 0.5);
@@ -348,13 +356,14 @@ interface World {
   landmarks: Map<string, Landmark>; // in the order they were last hidden or added
   tiles: Set<string>; // the tiles the view wants now, by batch and address
   flora: Group | null;
+  kit: Group | null; // the small parts on houses
   version: number; // changes with what stands in the scene, for the shadows
 }
 let world: World | null = null;
 function getWorld(k: Kit): World {
   if (world) return world;
   const w: World = { scene: new k.Scene(), sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
-    batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, version: 0 };
+    batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, kit: null, version: 0 };
   w.key.position.set(...toModel(SUN.azimuthDeg, SUN.altitudeDeg));
   w.scene.add(w.sky, w.key, w.rim); // render() sets their light by theme
   return (world = w);
@@ -629,45 +638,58 @@ export function useModelLayer(map: MapLibreMap) {
       if (kind === "massing" && map.getLayer(BASEMAP_BUILDINGS)) map.setLayoutProperty(BASEMAP_BUILDINGS, "visibility", "none");
     }
 
+    /** The tiles of small things (trees, kit) in view and within `reachM` of its centre: `d` metres from the camera, their
+     * centres `ox` east and `oz` south of the view's, and their own metre in its (Web Mercator's scale grows northward). */
+    function recordTiles(idx: { z: number; tiles: RecordTile[] }, reachM: number) {
+      const c = map.getCenter(), b = map.getBounds(), n = 2 ** idx.z, kA = EARTH_M * Math.cos((c.lat * Math.PI) / 180);
+      const lat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+      const ax = mercX(c.lng), ay = mercY(c.lat), lens = lensOf(map);
+      return idx.tiles.flatMap((t) => {
+        const [x, y] = t, west = (x / n) * 360 - 180, east = ((x + 1) / n) * 360 - 180;
+        if (east < b.getWest() || west > b.getEast() || lat(y) < b.getSouth() || lat(y + 1) > b.getNorth()) return [];
+        const ox = ((x + 0.5) / n - ax) * kA, oz = ((y + 0.5) / n - ay) * kA;
+        if (Math.hypot(ox, oz) > reachM) return [];
+        return [{ t, d: Math.hypot(ox + lens.east, oz - lens.north), ox, oz, s: Math.cos((c.lat * Math.PI) / 180) / Math.cos((lat(y + 0.5) * Math.PI) / 180) }];
+      });
+    }
+    /** A group of copies, placed in metres around `c`. */
+    function stood(k: Kit, w: World, slot: "flora" | "kit", c: { lng: number; lat: number }, meshes: InstancedMesh[]) {
+      const old = w[slot];
+      if (old) {
+        w.scene.remove(old);
+        for (const o of old.children) (o as InstancedMesh).dispose();
+        w[slot] = null;
+      }
+      if (old || meshes.length) w.version++;
+      if (!meshes.length) return;
+      const group = new k.Group();
+      for (const m of meshes) {
+        m.frustumCulled = false; // one mesh spans the whole reach; the tiles out of view are left out
+        m.layers.enable(CASTS);
+        group.add(m);
+      }
+      group.matrixAutoUpdate = false;
+      group.matrix.fromArray(sceneMatrix({ lng: c.lng, lat: c.lat, rotationDeg: 0, webMercator: true }, 0));
+      group.matrixWorldNeedsUpdate = true;
+      w[slot] = group;
+      w.scene.add(group);
+      present(k);
+    }
+
     // The flora within reach, merged into one InstancedMesh per archetype and detail level (about 14 draw calls in all),
     // in metres around the map centre at the time of the rebuild. A rebuild superseded by a newer one is dropped.
     let floraGen = 0;
     async function refreshFlora(k: Kit) {
       const gen = ++floraGen;
-      const w = getWorld(k);
-      const drop = () => {
-        if (!w.flora) return;
-        w.scene.remove(w.flora);
-        for (const o of w.flora.children) (o as InstancedMesh).dispose();
-        w.flora = null;
-      };
-      if (map.getZoom() < NEAR_ZOOM) return drop();
+      const w = getWorld(k), c0 = map.getCenter();
+      if (map.getZoom() < NEAR_ZOOM) return stood(k, w, "flora", c0, []);
       const idx = await loadFloraIndex();
       if (!idx || cancelled || isTornDown(map) || gen !== floraGen) return;
       floraKit ??= load(k, idx.archetypes).then((parts) => parts && { geo: new Map(parts.map((p) => [p.name, p.geometry])), mat: floraMaterial(k) });
       const fk = await floraKit;
       if (!fk) return;
-      const c = map.getCenter();
-      const b = map.getBounds();
-      const n = 2 ** idx.z;
-      const kA = EARTH_M * Math.cos((c.lat * Math.PI) / 180);
-      const ax = mercX(c.lng), ay = mercY(c.lat);
-      const lens = lensOf(map);
-      const cam = { x: ax - lens.east / kA, y: ay + lens.north / kA };
-      const want: { t: FloraIndex["tiles"][number]; d: number; ox: number; oz: number; s: number }[] = [];
-      for (const t of idx.tiles) {
-        const [x, y] = t;
-        const w = (x / n) * 360 - 180, e = ((x + 1) / n) * 360 - 180;
-        const lat = (yy: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * yy) / n))) * 180) / Math.PI;
-        const no = lat(y), so = lat(y + 1);
-        if (e < b.getWest() || w > b.getEast() || no < b.getSouth() || so > b.getNorth()) continue;
-        const tx = (x + 0.5) / n, ty = (y + 0.5) / n;
-        if (Math.hypot(tx - ax, ty - ay) * kA > FLORA_REACH_M) continue;
-        const tlat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * ty))) * 180) / Math.PI;
-        const d = Math.hypot(tx - cam.x, ty - cam.y) * kA;
-        want.push({ t, d, ox: (tx - ax) * kA, oz: (ty - ay) * kA, s: Math.cos((c.lat * Math.PI) / 180) / Math.cos((tlat * Math.PI) / 180) });
-      }
-      const data = await Promise.all(want.map((w) => loadFloraTile(`/models/flora/${w.t[4]}`)));
+      const c = c0, want = recordTiles(idx, FLORA_REACH_M);
+      const data = await Promise.all(want.map((w) => loadRecords(`/models/flora/${w.t[4]}`)));
       if (cancelled || isTornDown(map) || gen !== floraGen) return;
       const A = idx.ref.length;
       const lists: number[][] = Array.from({ length: 2 * A }, () => []); // [archetype][near|far] -> record refs (tile, offset)
@@ -683,7 +705,7 @@ export function useModelLayer(map: MapLibreMap) {
           lists[near ? a : A + a].push(i, r);
         }
       });
-      const group = new k.Group();
+      const meshes: InstancedMesh[] = [];
       const tint = idx.species.map(([, r, g, bl]: FloraIndex["species"][number]) => [srgbToLinear(r / 255), srgbToLinear(g / 255), srgbToLinear(bl / 255)]);
       lists.forEach((refs, li) => {
         const a = li % A;
@@ -707,27 +729,33 @@ export function useModelLayer(map: MapLibreMap) {
           col.set([tint[sp][0] * v, tint[sp][1] * v, tint[sp][2] * v], (q / 2) * 3);
         }
         m.instanceColor = new k.InstancedBufferAttribute(col, 3);
-        m.frustumCulled = false; // one mesh spans the whole reach; the tiles out of view were skipped above
-        m.layers.enable(CASTS);
-        group.add(m);
+        meshes.push(m);
       });
-      drop();
       if (process.env.NODE_ENV !== "production") {
         (window as unknown as { __floraInfo?: unknown }).__floraInfo = {
           tiles: want.length,
-          meshes: group.children.length,
+          meshes: meshes.length,
           instances: lists.reduce((s2, l) => s2 + l.length / 2, 0),
           triangles: lists.reduce((s2, l, li) => s2 + (l.length / 2) * ((fk.geo.get(li < A ? idx.meshes[li % A] : `${idx.meshes[li % A]}_lod`)?.index?.count ?? 0) / 3), 0),
         };
       }
-      if (!group.children.length) return;
-      group.matrixAutoUpdate = false;
-      group.matrix.fromArray(sceneMatrix({ lng: c.lng, lat: c.lat, rotationDeg: 0, webMercator: true }, 0));
-      group.matrixWorldNeedsUpdate = true;
-      w.flora = group;
-      w.version++;
-      w.scene.add(group);
-      present(k);
+      stood(k, w, "flora", c, meshes);
+    }
+
+    // The small parts on ordinary houses (kit.ts), close up only.
+    let kitGen = 0;
+    async function refreshParts(k: Kit) {
+      const gen = ++kitGen, w = getWorld(k), c = map.getCenter(), { fromPxPerM, reachM } = KIT_REACH[mapQuality()];
+      const stale = () => cancelled || isTornDown(map) || gen !== kitGen;
+      const lens = lensOf(map);
+      if (lens.focalPx / Math.hypot(lens.upM, lens.backM) < fromPxPerM) return stood(k, w, "kit", c, []);
+      const idx = await loadPartsIndex();
+      if (!idx || stale()) return;
+      partsKit ??= load(k, idx.parts).then((parts) => parts && { geo: new Map(parts.map((p) => [p.name, p.geometry])), mat: floraMaterial(k) });
+      const tiles = recordTiles(idx, reachM + 450); // a tile's corner is 415 m from its centre
+      const [made, ...data] = await Promise.all([partsKit, ...tiles.map(({ t }) => loadRecords(`/models/kit/${t[4]}`))]);
+      if (!made || stale()) return;
+      stood(k, w, "kit", c, partCopies(k, made, idx, tiles.flatMap((t, i) => (data[i] ? [{ ...t, low: t.t[3], records: data[i] }] : [])), reachM));
     }
 
     let updates = 0;
@@ -775,6 +803,7 @@ export function useModelLayer(map: MapLibreMap) {
         updateAtlas(k, c.lng, c.lat, map.getZoom(), () => map.triggerRepaint());
         if (near) void loadSurfaces(k, () => map.triggerRepaint());
         void refreshFlora(k);
+        void refreshParts(k);
       });
       const w = getWorld(await loadKit());
       if (cancelled || isTornDown(map) || gen !== updates) return;

@@ -194,17 +194,23 @@ def prepare():
 def footing(kept, ground):
     """Per building: the lowest and mean ground (true metres) under its outline, sampled at its corners and every 8 m
     along its walls (one vectorised DEM lookup for the whole city)."""
-    pts, starts = [], []
+    pts, starts, total = [], [], 0
     for oid, tags, geom, tm, d in kept:
         ring = (geom if geom.geom_type == "Polygon" else max(geom.geoms, key=lambda g: g.area)).exterior
         n = max(4, int(tm.length / 8))
-        starts.append(sum(len(q) for q in pts))
+        starts.append(total)
         pts.append(np.vstack([shapely.get_coordinates(ring.interpolate(np.linspace(0, 1, n, endpoint=False), normalized=True)),
                               np.asarray(ring.coords)]))
+        total += len(pts[-1])
     allp = np.vstack(pts)
     g = ground(allp[:, 0], allp[:, 1])
     counts = np.diff(starts + [len(allp)])
     return np.minimum.reduceat(g, starts), np.add.reduceat(g, starts) / counts
+
+
+def has_gable(tags, area, fill, top_h, dist_cbd):
+    """A small house outside the centre that nearly fills its rectangle gets a gable roof."""
+    return dist_cbd >= CBD_M and top_h < 4 * STOREY_M and area <= 300 and fill >= 0.85 and tags.get("roof:shape") != "flat"
 
 
 def building_mesh(oid, tags, tm, lo, mean, top_h, dist_cbd, far):
@@ -221,8 +227,7 @@ def building_mesh(oid, tags, tm, lo, mean, top_h, dist_cbd, far):
         tm = rect if fill >= 0.7 else tm.convex_hull.simplify(2.0)
     else:
         tm = tm.simplify(0.3)
-    gable = (not far and dist_cbd >= CBD_M and top_h < 4 * STOREY_M and tm.area <= 300 and fill >= 0.85
-             and tags.get("roof:shape") != "flat")
+    gable = not far and has_gable(tags, tm.area, fill, top_h, dist_cbd)
     flat = not gable and (dist_cbd < CBD_M or top_h >= 4 * STOREY_M or far)
     roof = ROOF_FLAT if dist_cbd < CBD_M or top_h >= 4 * STOREY_M else pick(ROOFS_PITCHED, oid)   # far keeps the colour
     w = zlib.crc32((oid + "w").encode()) % len(WALLS)

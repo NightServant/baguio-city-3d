@@ -58,3 +58,10 @@ it("every flora tile in the index exists, is whole records, fits 100 KiB, and no
   const listed = new Set([...idx.tiles.map((t) => t[4]), idx.archetypes.split("/").pop()]);
   expect(readdirSync(D).filter((f) => f !== "index.json" && !listed.has(f)), "orphan files").toEqual([]);
 });
+
+it("ships no kit file that its index doesn't list", () => {
+  const D = "public/models/kit";
+  const idx = JSON.parse(readFileSync(`${D}/index.json`, "utf8")) as { parts: string; tiles: [number, number, number, number, string][] };
+  const listed = new Set([...idx.tiles.map((t) => t[4]), idx.parts.split("/").pop()]);
+  expect(readdirSync(D).filter((f) => f !== "index.json" && !listed.has(f))).toEqual([]);
+});

@@ -249,10 +249,15 @@ def lin(c):
 
 
 def archetypes_glb():
-    """The archetypes (full and far versions) as one GLB of named meshes: glTF frame (x east, y up, z south), linear
-    RGBA vertex colours; alpha marks the tinted parts."""
+    """The archetypes (full and far versions) as one GLB."""
     a = np.load(DATA / "flora" / "archetypes.npz")
     names = ARCH + [f"{k}_lod" for k in ARCH if f"{k}_lod_pos" in a]
+    return named_glb(a, names, PUBLIC, "archetypes", "flora"), names
+
+
+def named_glb(a, names, folder, stem, material):
+    """Named meshes from Blender's arrays as one GLB, its file name returned: glTF frame (x east, y up, z south), linear
+    RGBA vertex colours; alpha marks the tinted parts."""
     binary, views, accessors, meshes, nodes = b"", [], [], [], []
 
     def add(arr, target, comp, typ, norm=False, mm=False):
@@ -275,17 +280,17 @@ def archetypes_glb():
                 "indices": add(i.reshape(-1).astype(np.uint16), 34963, 5123, "SCALAR"), "material": 0}
         meshes.append({"name": k, "primitives": [prim]})
         nodes.append({"name": k, "mesh": len(meshes) - 1})
-    g = {"asset": {"version": "2.0", "generator": "baguio-city-3d build_flora"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
-         "nodes": nodes, "meshes": meshes, "materials": [{"name": "flora", "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 0.9}}],
+    g = {"asset": {"version": "2.0", "generator": f"baguio-city-3d build_{material}"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+         "nodes": nodes, "meshes": meshes, "materials": [{"name": material, "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 0.9}}],
          "buffers": [{"byteLength": len(binary)}], "bufferViews": views, "accessors": accessors}
     js = json.dumps(g, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     total = 12 + 8 + len(js) + 8 + len(binary)
     data = (b"glTF" + (2).to_bytes(4, "little") + total.to_bytes(4, "little") + len(js).to_bytes(4, "little") + b"JSON" + js
             + len(binary).to_bytes(4, "little") + b"BIN\0" + binary)
-    name = f"archetypes.{hashlib.sha256(data).hexdigest()[:8]}.glb"
-    (PUBLIC / name).write_bytes(data)
-    return name, names
+    name = f"{stem}.{hashlib.sha256(data).hexdigest()[:8]}.glb"
+    (folder / name).write_bytes(data)
+    return name
 
 
 def main():

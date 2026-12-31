@@ -67,7 +67,7 @@ export function weathered(m: MeshStandardMaterial, k: ThreeKit) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${NOISE_PARS}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        vec3 nM = normalize(cross(dFdx(vPosL), dFdy(vPosL)));
+        vec3 nM = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
         bool level = abs(nM.y) > 0.5;
         vec3 worn = noiseAt(level ? vPosM.xz : vec2(dot(vPosM.xz, normalize(vec2(-nM.z, nM.x) + 1e-6)), vPosM.y), 24.0);
         {
