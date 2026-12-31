@@ -29,7 +29,9 @@
   1,471 stairways stepped at an even rise from the paving at one end to the paving at the other, so each meets its
   sidewalk flush; and its retaining walls (stone, 2.7 m) and walls (1.8 m, stone or render), coursed in blocks
   (model/data/osm/landscape.json, Overpass 2026-10-07);
-- tiles from z15, split while over CAP_VERTICES; near zoom only (zoomed out, the basemap's lines read the same).
+- tiles from z15, split while over CAP_VERTICES; near zoom only (zoomed out, the basemap's lines read the same);
+- and a far version of each tile (FAR_KEEP): the flat tops of the pavements, simplified, for where a kerb or a painted
+  line is under a pixel (lib/map/lod.ts). `build_roads.py far` makes only these, from the last build's raw tiles.
 Writes public/models/roads/ and model/data/roads/sites.npz (people, median trees and shrubs, and the paved areas, for
 build_flora.py: run it after this). Run: uv run model/scripts/build_roads.py"""
 import hashlib
@@ -97,6 +99,59 @@ PLANTER = lin(84, 104, 60)
 WALLS = {"retaining_wall": (2.7, 0.4), "wall": (1.8, 0.25)}                       # height, thickness (ESTIMATEs)
 STONE = (lin(150, 143, 130), lin(132, 126, 115), lin(162, 155, 141))             # coursed blocks, three tones
 RENDER = (lin(214, 208, 196), lin(204, 198, 186), lin(220, 214, 202))
+
+
+# the far version keeps the flat tops of these, simplified within FAR_ERROR of the tile's size (about 0.3 m)
+FAR_KEEP = np.array([c[:3] for c in (ASPHALT, CONCRETE, PAVING, SETTS, EARTH, GRAVEL, HEX, BRICK, CONC, PLANTER)], np.uint8)
+FAR_ERROR = 0.001
+
+
+def far_tile(raw):
+    """The tile seen from afar, packed next to its raw file; None when none of it would show."""
+    data = raw.read_bytes()
+    at = 20 + int.from_bytes(data[12:16], "little")
+    views = [data[at + 8 + v["byteOffset"]:][:v["byteLength"]] for v in json.loads(data[20:at])["bufferViews"]]
+    pos, col, tri = (np.frombuffer(b, t).reshape(-1, n) for b, t, n in zip(views, (np.float32, np.uint8, np.uint32), (3, 4, 3)))
+    a, b, c = (pos[tri[:, i]] for i in range(3))
+    n = np.cross(b - a, c - a)
+    flat = n[:, 1] > 0.5 * np.linalg.norm(n, axis=1)
+    keep = tri[flat & (col[tri[:, 0], None, :3] == FAR_KEEP).all(2).any(1)].ravel()
+    if not len(keep):
+        return None
+    both, index = np.unique(np.column_stack([pos[keep].round(3), col[keep]]), axis=0, return_inverse=True)
+    out, packed = raw.with_suffix(".far.glb"), raw.with_suffix(".far.packed.glb")
+    write_glb(out, both[:, [0, 2, 1]] * (1, -1, 1), both[:, 3:].astype(np.uint8), index.ravel())   # back to (east, north, up)
+    gltfpack(out, packed, "-cc", "-si", "0.1", "-se", str(FAR_ERROR))
+    return packed.read_bytes()
+
+
+def ship_far(tiles):
+    """Write the far versions beside the near ones and name them in `tiles` (the index's entries)."""
+    for old in PUBLIC.glob("far-*.glb"):
+        old.unlink()
+
+    def one(t):
+        data = far_tile(WORK / f"{t['id']}.glb")
+        if data is None:
+            return 0
+        t["far"] = hashlib.sha256(data).hexdigest()[:8]           # the app knows the rest of the name (ModelLayer.ts)
+        (PUBLIC / f"far-{t['id']}.{t['far']}.glb").write_bytes(data)
+        return len(data)
+
+    with ThreadPoolExecutor(8) as pool:
+        sizes = [n for n in pool.map(one, tiles) if n]
+    print(f"far road tiles {len(sizes)}, bytes max {max(sizes):,}, total {sum(sizes):,}")
+
+
+def write_index(tiles):
+    # what the app reads (ModelLayer.ts TileEntry), compact: every visit fetches it (C6 session bytes)
+    (PUBLIC / "index.json").write_text(json.dumps({"nearZoom": 15, "laneM": LANE_M, "exaggeration": EXAG, "tiles": tiles}, separators=(",", ":")) + "\n")
+
+
+def far_only():
+    tiles = [{k: t[k] for k in ("id", "anchor", "bbox", "url")} for t in json.loads((PUBLIC / "index.json").read_text())["tiles"]]
+    ship_far(tiles)
+    write_index(tiles)
 
 
 def load():
@@ -817,13 +872,13 @@ def build():
 
     with ThreadPoolExecutor(8) as pool:
         tiles = sorted(pool.map(pack, jobs), key=lambda t: t["id"])
-    # what the app reads (ModelLayer.ts TileEntry), compact: every visit fetches it (C6 session bytes)
     shipped = [{k: t[k] for k in ("id", "anchor", "bbox", "url")} for t in tiles]
-    (PUBLIC / "index.json").write_text(json.dumps({"nearZoom": 15, "laneM": LANE_M, "exaggeration": EXAG, "tiles": shipped}, separators=(",", ":")) + "\n")
+    ship_far(shipped)
+    write_index(shipped)
     sizes = np.array([t["bytes"] for t in tiles])
     print(f"road tiles {len(tiles)}, bytes p50 {np.percentile(sizes, 50):,.0f} p95 {np.percentile(sizes, 95):,.0f} max {sizes.max():,}, "
           f"total {sizes.sum():,}; triangles {sum(t['triangles'] for t in tiles):,}")
 
 
 if __name__ == "__main__":
-    build()
+    far_only() if sys.argv[1:] == ["far"] else build()

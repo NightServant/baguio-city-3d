@@ -6,24 +6,21 @@
 // as the ground around it. Outside the texture, or before a tile arrives, a surface keeps its own colour.
 import type { CanvasTexture, Material, MeshStandardMaterial } from "three";
 import { IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
-import { tmScale, WEB_MERCATOR_SCALE } from "@/lib/map/modelTransform";
+import { ORIGIN, originMatrix } from "@/lib/map/modelTransform";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
-const EARTH_M = 40_075_016.686;
 const mercX = (lng: number) => (lng + 180) / 360;
 const mercY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
 
-// Shared by every patched material: the texture, then per scene (set before each scene renders, placeImagery) its
-// origin in the texture (u, v), texture units per metre and whether a texture exists; its rotation (cos, sin); and the
-// imagery tone (brightness, then the saturation and contrast factors of MapLibre's raster shader).
+// Shared by every patched material: the texture, then (set every frame, placeImagery) the scene's origin in the texture
+// (u, v), texture units per metre and whether a texture exists; and the imagery tone (brightness, then the saturation
+// and contrast factors of MapLibre's raster shader).
 export const imageryUniforms = {
   uImg: { value: null as CanvasTexture | null },
   uImgXf: { value: [0, 0, 0, 0] },
   uImg2: { value: null as CanvasTexture | null }, // the coarse, city-wide texture, and its placement
   uImgXf2: { value: [0, 0, 0, 0] },
-  uImgRot: { value: [1, 0] },
-  uImgAniso: { value: [1, 1] }, // the scene's WGS84 metres, east and south, in the placement's Web Mercator metres
   uImgTone: { value: [1, 0, 1] },
 };
 
@@ -33,13 +30,12 @@ let maxAnisotropy = 1;
 export const setMaxAnisotropy = (n: number) => (maxAnisotropy = Math.min(8, n));
 let atlas: Atlas | null = null;
 let city: Atlas | null = null;
-const CITY: [number, number] = [120.596, 16.4023]; // lib/constants BAGUIO_CENTER
 
 /** Re-centre the texture on the view when the view has moved over a tile from its centre or changed zoom level. */
 export function updateAtlas(kit: ThreeKit, lng: number, lat: number, zoom: number, repaint: () => void) {
   const small = Math.min(window.screen.width, window.screen.height) < 700;
   const n = small ? 4 : 8;
-  city ??= build(kit, small ? 13 : 14, CITY[0], CITY[1], n, (t) => (imageryUniforms.uImg2.value = t), repaint);
+  city ??= build(kit, small ? 13 : 14, ORIGIN.lng, ORIGIN.lat, n, (t) => (imageryUniforms.uImg2.value = t), repaint);
   // one zoom finer than the view on desktop (sharper roofs), never past the photographs (sources.ts)
   const z = Math.max(12, Math.min(IMAGERY_SOURCE.maxzoom, Math.round(zoom) + (small ? 0 : 1)));
   const cx = Math.floor(mercX(lng) * 2 ** z), cy = Math.floor(mercY(lat) * 2 ** z);
@@ -87,34 +83,27 @@ function build({ CanvasTexture, SRGBColorSpace }: ThreeKit, z: number, lng: numb
   return a;
 }
 
-const placement = (a: Atlas | null, lng: number, lat: number) => {
+const [UNIT, , , , , , , , , , , , OX, OY] = originMatrix();
+const placement = (a: Atlas | null) => {
   if (!a) return [0, 0, 0, 0];
   const side = a.n / 2 ** a.z; // the texture's side in Mercator units
-  return [(mercX(lng) - a.x0 / 2 ** a.z) / side, (mercY(lat) - a.y0 / 2 ** a.z) / side,
-    1 / (EARTH_M * Math.cos((lat * Math.PI) / 180) * side), 1];
+  return [(OX - a.x0 / 2 ** a.z) / side, (OY - a.y0 / 2 ** a.z) / side, UNIT / side, 1];
 };
 
-/** Point the shared uniforms at one scene: its anchor and rotation (clockwise from north), before it renders. */
-export function placeImagery(lng: number, lat: number, rotationDeg: number) {
-  const dark = document.documentElement.dataset.theme === "dark";
-  const { brightness, saturation: s, contrast: c } = dark ? IMAGERY_TONE.night : IMAGERY_TONE.day;
+/** Once per frame, before the models are drawn. */
+export function placeImagery(night: boolean) {
+  const { brightness, saturation: s, contrast: c } = night ? IMAGERY_TONE.night : IMAGERY_TONE.day;
   imageryUniforms.uImgTone.value = [brightness, s > 0 ? 1 - 1 / (1.001 - s) : -s, c > 0 ? 1 / (1 - c) : 1 + c];
-  imageryUniforms.uImgXf.value = placement(atlas, lng, lat);
-  imageryUniforms.uImgXf2.value = placement(city, lng, lat);
-  const t = (rotationDeg * Math.PI) / 180;
-  imageryUniforms.uImgRot.value = [Math.cos(t), Math.sin(t)];
-  const k = tmScale(lat); // the draped scenes are built in the city's transverse Mercator
-  imageryUniforms.uImgAniso.value = [k.east / WEB_MERCATOR_SCALE, k.north / WEB_MERCATOR_SCALE];
+  imageryUniforms.uImgXf.value = placement(atlas);
+  imageryUniforms.uImgXf2.value = placement(city);
 }
 
-// Fragment helpers. vPosM is the fragment in the scene's metres (x east, y up, z south before the scene's rotation).
+// Fragment helpers; vPosM comes from finish.ts, which every material here goes through.
 export const IMAGERY_PARS = `
 uniform sampler2D uImg;
 uniform vec4 uImgXf;
 uniform sampler2D uImg2;
 uniform vec4 uImgXf2;
-uniform vec2 uImgRot;
-uniform vec2 uImgAniso;
 uniform vec3 uImgTone;
 vec4 imagerySample(sampler2D t, vec4 xf, vec2 es) {
   vec2 uv = xf.xy + es * xf.z;
@@ -122,9 +111,8 @@ vec4 imagerySample(sampler2D t, vec4 xf, vec2 es) {
   return texture2D(t, uv);
 }
 vec4 imageryAt(vec3 p) {
-  vec2 es = vec2(uImgRot.x * p.x - uImgRot.y * p.z, uImgRot.y * p.x + uImgRot.x * p.z) * uImgAniso;
-  vec4 c = imagerySample(uImg, uImgXf, es);
-  if (c.a < 0.99) c = imagerySample(uImg2, uImgXf2, es);
+  vec4 c = imagerySample(uImg, uImgXf, p.xz);
+  if (c.a < 0.99) c = imagerySample(uImg2, uImgXf2, p.xz);
   vec3 rgb = sRGBTransferOETF(vec4(c.rgb, 1.0)).rgb; // MapLibre tones the photograph's own values, not linear light
   rgb += (dot(rgb, vec3(1.0 / 3.0)) - rgb) * uImgTone.y;
   rgb = clamp(((rgb - 0.5) * uImgTone.z + 0.5) * uImgTone.x, 0.0, 1.0);
@@ -142,19 +130,13 @@ export function withImageryUniforms(sh: { uniforms: Record<string, unknown> }) {
   Object.assign(sh.uniforms, imageryUniforms);
 }
 
-export const VPOS_VERTEX = (vs: string) =>
-  vs
-    .replace("#include <common>", "#include <common>\nvarying vec3 vPosM;")
-    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPosM = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-
 /** A landmark's ground material (lawn, paving, a field): the photograph wherever the texture covers it. */
 export function imageryGround(m: Material) {
   const s = m as MeshStandardMaterial;
   s.onBeforeCompile = (sh) => {
     withImageryUniforms(sh);
-    sh.vertexShader = VPOS_VERTEX(sh.vertexShader);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vPosM;\n${IMAGERY_PARS}`)
+      .replace("#include <common>", `#include <common>\n${IMAGERY_PARS}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${IMAGERY_APPLY("1.0")}`);
   };
   s.customProgramCacheKey = () => "imagery-ground";

@@ -32,3 +32,29 @@ export function tmScale(latDeg: number): { east: number; north: number } {
 
 /** From Web Mercator metres (equatorial radius) to MapLibre metres. */
 export const WEB_MERCATOR_SCALE = R_MAPLIBRE / A;
+
+// One scene for everything, around the city centre (lib/constants BAGUIO_CENTER): metres of MapLibre's at that latitude,
+// x east, y up from sea level, z south. The city reaches about 8 km from it, where a float32 still holds a millimetre, so
+// the origin never moves and nothing anchored to the scene (windows, road scans) ever shifts.
+export const ORIGIN = { lng: 120.596, lat: 16.4023 };
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const mercator = (lng: number, lat: number) => ({ x: (lng + 180) / 360, y: (1 - Math.asinh(Math.tan(rad(lat))) / Math.PI) / 2 });
+const O = mercator(ORIGIN.lng, ORIGIN.lat);
+const UNIT = 1 / (2 * Math.PI * R_MAPLIBRE * Math.cos(rad(ORIGIN.lat))); // Mercator units per scene metre
+
+/** Scene metres to MapLibre's Mercator world. */
+export const originMatrix = () => [UNIT, 0, 0, 0, 0, 0, UNIT, 0, 0, UNIT, 0, 0, O.x, O.y, 0, 1];
+
+/** A point in the scene, `heightM` above sea level. */
+export function scenePoint(lng: number, lat: number, heightM: number): [number, number, number] {
+  const m = mercator(lng, lat);
+  return [(m.x - O.x) / UNIT, heightM * (Math.cos(rad(ORIGIN.lat)) / Math.cos(rad(lat))), (m.y - O.y) / UNIT];
+}
+
+/** A model's own metres to the scene's: its origin at lng/lat, `heightM` above sea level. */
+export function sceneMatrix(m: { lng: number; lat: number; rotationDeg: number; webMercator?: boolean }, heightM: number): number[] {
+  const k = m.webMercator ? { east: WEB_MERCATOR_SCALE, north: WEB_MERCATOR_SCALE } : tmScale(m.lat);
+  const [x, up, z] = scenePoint(m.lng, m.lat, heightM);
+  const a = modelMatrix({ x, y: z, z: up }, Math.cos(rad(ORIGIN.lat)) / Math.cos(rad(m.lat)), m.rotationDeg, k.east, k.north);
+  return [0, 4, 8, 12].flatMap((c) => [a[c], a[c + 2], a[c + 1], a[c + 3]]); // Mercator's y and z are the scene's z and y
+}

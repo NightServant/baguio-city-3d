@@ -36,9 +36,11 @@ it("every building tile in the index exists, fits 100 KiB, and nothing else is s
 it("every road tile in the index exists, fits 100 KiB, and nothing else is shipped", () => {
   const D = "public/models/roads";
   if (!existsSync(`${D}/index.json`)) return;
-  const { tiles } = JSON.parse(readFileSync(`${D}/index.json`, "utf8")) as { tiles: { url: string }[] };
+  const { tiles } = JSON.parse(readFileSync(`${D}/index.json`, "utf8")) as { tiles: { id: string; url: string; far?: string }[] };
   for (const { url } of tiles) expect(readFileSync(`public${url}`).length, url).toBeLessThanOrEqual(100 * KiB);
-  const listed = new Set(tiles.map((t) => t.url.split("/").pop()));
+  const far = tiles.filter((t) => t.far).map((t) => `far-${t.id}.${t.far}.glb`);
+  for (const f of far) expect(readFileSync(`${D}/${f}`).length, f).toBeLessThanOrEqual(10 * KiB); // or it saves nothing
+  const listed = new Set([...tiles.map((t) => t.url.split("/").pop()), ...far]);
   expect(readdirSync(D).filter((f) => f !== "index.json" && !listed.has(f)), "orphan files").toEqual([]);
 });
 

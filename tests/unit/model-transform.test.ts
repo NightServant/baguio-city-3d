@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modelMatrix, tmScale, WEB_MERCATOR_SCALE } from "@/lib/map/modelTransform";
+import { modelMatrix, originMatrix, sceneMatrix, tmScale, WEB_MERCATOR_SCALE } from "@/lib/map/modelTransform";
 
 // Apply a column-major 4x4 to a point.
 const apply = (m: number[], [x, y, z]: number[]) => [0, 1, 2].map((r) => m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]);
@@ -53,4 +53,22 @@ describe("model frames on the ellipsoid", () => {
     const dx = apply(modelMatrix(O, unit, 0, WEB_MERCATOR_SCALE, WEB_MERCATOR_SCALE), [1000, 0, 0])[0];
     expect(dx / (1000 / (40_075_016.686 * Math.cos(phi)))).toBeCloseTo(1, 9);
   });
+});
+
+// Everything is drawn as one scene around the city centre: scene metres are x east, y up, z south.
+describe("one scene around the city centre", () => {
+  const R = 6371008.8;
+  const merc = (lng: number, lat: number, h: number) => ({ x: (lng + 180) / 360, y: (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2, z: h / (2 * Math.PI * R * Math.cos((lat * Math.PI) / 180)) });
+  for (const [name, lng, lat, rot, webMercator] of [["the cathedral", 120.5985, 16.4127, 30, false], ["the strawberry farms, 6 km north", 120.587, 16.4557, 0, false], ["trees at PMA, 7 km out", 120.62, 16.363, 0, true]] as const) {
+    it(`puts ${name} where its own matrix did`, () => {
+      const unit = 1 / (2 * Math.PI * R * Math.cos((lat * Math.PI) / 180));
+      const k = webMercator ? { east: WEB_MERCATOR_SCALE, north: WEB_MERCATOR_SCALE } : tmScale(lat);
+      const before = modelMatrix(merc(lng, lat, 1450), unit, rot, k.east, k.north);
+      const place = sceneMatrix({ lng, lat, rotationDeg: rot, webMercator }, 1450);
+      for (const p of [[0, 0, 0], [120, 30, -80], [-250, 5, 310]]) {
+        const a = apply(before, p), b = apply(originMatrix(), apply(place, p));
+        a.forEach((v, i) => expect(Math.abs(v - b[i]) / unit).toBeLessThan(1e-3)); // a millimetre
+      }
+    });
+  }
 });
