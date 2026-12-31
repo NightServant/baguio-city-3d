@@ -8,10 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { X } from "lucide-react";
-import maplibregl, {
-  type Map as MapLibreMap,
-  type MapMouseEvent,
-} from "maplibre-gl";
+import { Map as MapLibreMap, type MapMouseEvent } from "@/lib/map/maplibre";
 import { useMapStore } from "@/stores/useMapStore";
 import { BAGUIO_BOUNDS, DEFAULT_CAMERA } from "@/lib/constants";
 import type { TerrainConfig } from "@/types/api";
@@ -20,7 +17,6 @@ import { MapLayers } from "./MapLayers";
 import { applyEarthBasemap, blankMissingIcons } from "./basemapTheme";
 import { BASEMAP_STYLE, TERRAIN_EXAGGERATION, applyTerrain, applySky } from "@/lib/map/sources";
 import { flatMapOptions, useFlatMap } from "@/lib/map/flat";
-import { lazyUnproject } from "@/lib/map/profile";
 
 /** Expand [minLng,minLat,maxLng,maxLat] outward so panning has a little slack. */
 function expandBounds(
@@ -61,7 +57,7 @@ function MapCanvas({ flat }: { flat: boolean }) {
 
     let map: MapLibreMap;
     try {
-      map = new maplibregl.Map({
+      map = new MapLibreMap({
         container: containerRef.current,
         style: BASEMAP_STYLE,
         center: DEFAULT_CAMERA.center as [number, number],
@@ -84,7 +80,6 @@ function MapCanvas({ flat }: { flat: boolean }) {
       return;
     }
     mapRef.current = map;
-    lazyUnproject(map); // no GPU read-back per pointer event while panning on terrain (lib/map/profile.ts)
     useMapStore.getState().setMap(map);
 
     // applyTerrain (lib/map/sources) sets up the 3D relief on style.load and again after the /api/geo/terrain fetch.

@@ -67,8 +67,8 @@ const MINOR = /(street|minor|service_track)$/;
  * blank 1×1 image so they draw nothing, quietly. Call once per map.
  */
 export function blankMissingIcons(map: MapLibreMap) {
-  map.on("styleimagemissing", (e) => {
-    if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+  map.setMissingStyleImageResolver((id) => {
+    map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
   });
 }
 
@@ -128,11 +128,14 @@ export function applyEarthBasemap(map: MapLibreMap) {
     map.addLayer({ id: IMAGERY_ID, type: "raster", source: IMAGERY_ID, maxzoom: IMAGERY_HD_MINZOOM, paint }, above);
     map.addLayer({ id: IMAGERY_HD_ID, type: "raster", source: IMAGERY_HD_ID, minzoom: IMAGERY_HD_MINZOOM, paint }, above);
   }
+  // MapLibre types each property by name; ours come from a table, so the writes go through a looser signature.
+  type SetProperty = (layerId: string, name: string, value: unknown) => void;
+  const style = map as unknown as { setLayoutProperty: SetProperty; setPaintProperty: SetProperty };
   for (const layer of map.getStyle()?.layers ?? []) {
     for (const [kind, prop, value] of writesFor(layer, p)) {
       try {
         if (kind === "layout") {
-          map.setLayoutProperty(layer.id, prop, value);
+          style.setLayoutProperty(layer.id, prop, value);
           continue;
         }
         // No fade. With 3D terrain on, MapLibre draws fills, lines and rasters
@@ -140,11 +143,11 @@ export function applyEarthBasemap(map: MapLibreMap) {
         // part-way and never redrawn, so after a theme toggle the ground kept
         // the old palette under new labels (seen on a real GPU).
         try {
-          map.setPaintProperty(layer.id, `${prop}-transition`, { duration: 0, delay: 0 });
+          style.setPaintProperty(layer.id, `${prop}-transition`, { duration: 0, delay: 0 });
         } catch {
           // Not transitionable; nothing to switch off.
         }
-        map.setPaintProperty(layer.id, prop, value);
+        style.setPaintProperty(layer.id, prop, value);
       } catch {
         // A Liberty update renamed or retyped this layer. Skip it: a map that
         // is partly the wrong colour beats a map that throws on load.

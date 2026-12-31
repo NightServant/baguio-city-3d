@@ -4,6 +4,7 @@
 # ///
 """Landmark procedure step D: compress, budget-check, hash and publish one landmark.
 Run: uv run model/scripts/pack_landmark.py <slug> | --prune"""
+import functools
 import hashlib
 import json
 import struct
@@ -31,11 +32,21 @@ def glb_stats(data):
     return tris, len(data) - image_bytes
 
 
+@functools.cache
+def gltfpack_bin():
+    """The packer's own path, found once: starting npx for every file costs about 2 s each."""
+    return subprocess.run(["npx", "-y", "-p", GLTFPACK, "-c", "command -v gltfpack"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def gltfpack(raw, out, *flags):
+    subprocess.run([gltfpack_bin(), "-i", str(raw), "-o", str(out), *flags], check=True, capture_output=True)
+
+
 def main(slug):
     reg = json.loads(LANDMARKS.read_text())[slug]
     raw = DATA / "out" / f"{slug}.raw.glb"
     packed = DATA / "out" / f"{slug}.packed.glb"
-    subprocess.run(["npx", "-y", GLTFPACK, "-i", str(raw), "-o", str(packed), "-cc", "-mi"], check=True)  # -mi: repeated assets as GPU instances
+    gltfpack(raw, packed, "-cc", "-mi")  # -mi: repeated assets as GPU instances
     data = packed.read_bytes()
     tris, geometry = glb_stats(data)
     whole_cap, geom_cap = BUDGET[reg["tier"]]

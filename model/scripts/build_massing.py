@@ -22,7 +22,6 @@ import hashlib
 import json
 import math
 import re
-import subprocess
 import sys
 import zlib
 from concurrent.futures import ThreadPoolExecutor
@@ -35,7 +34,7 @@ from shapely.geometry.polygon import orient
 from shapely.strtree import STRtree
 
 from common import DATA, LANDMARKS, LOCAL_TM, OSM, ROOT
-from pack_landmark import GLTFPACK
+from pack_landmark import gltfpack
 
 ZOOM = 15            # near tiles start here (about 1.2 km across) and split while over NEAR_MAX
 FAR_ZOOM = 13        # far tiles start here (about 4.9 km) and split while over FAR_MAX
@@ -95,30 +94,32 @@ def height_m(tags, area, dist_cbd, oid):
 
 
 class Ground:
-    """The map's terrain (AWS Terrarium z14 .npy tiles from fetch_terrarium.py), bilinear, pixel i at coordinate i, as
-    MapLibre samples it. `step` > 1 averages step x step pixel blocks: the coarser DEM the map draws when zoomed out."""
+    """The map's terrain (AWS Terrarium z14 .npy tiles from fetch_terrarium.py), bilinear between cell centres (pixel i
+    at coordinate i + 0.5), as MapLibre 6 draws it (get_elevation in its vertex prelude; version 5 put pixel i at i, half
+    a pixel, 4.6 m, north-west). tests/e2e/ground-fit.spec.ts checks it against the live map. `step` > 1 averages
+    step x step pixel blocks: the coarser DEM the map draws when zoomed out."""
 
     def __init__(self, step=1):
         self.step, self.tiles = step, {}
 
     def _px(self, i, j):
-        out = np.empty(i.shape)
-        for key in set(zip((i // 256).tolist(), (j // 256).tolist())):
+        out, size = np.empty(i.shape), 256 // self.step
+        for key in set(zip((i // size).tolist(), (j // size).tolist())):
             if key not in self.tiles:
                 a = np.load(DATA / "terrarium" / "14" / str(key[0]) / f"{key[1]}.npy").astype(np.float64)
                 if self.step > 1:
                     s = self.step
-                    a = np.repeat(np.repeat(a.reshape(256 // s, s, 256 // s, s).mean(axis=(1, 3)), s, 0), s, 1)
+                    a = a.reshape(size, s, size, s).mean(axis=(1, 3))
                 self.tiles[key] = a
-            m = (i // 256 == key[0]) & (j // 256 == key[1])
-            out[m] = self.tiles[key][j[m] % 256, i[m] % 256]
+            m = (i // size == key[0]) & (j // size == key[1])
+            out[m] = self.tiles[key][j[m] % size, i[m] % size]
         return out
 
     def __call__(self, lng, lat):
-        n = 2 ** 14 * 256
+        n = 2 ** 14 * 256 // self.step
         lng, lat = np.asarray(lng, np.float64), np.asarray(lat, np.float64)
-        u = (lng + 180) / 360 * n
-        v = (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * n
+        u = (lng + 180) / 360 * n - 0.5
+        v = (1 - np.arcsinh(np.tan(np.radians(lat))) / math.pi) / 2 * n - 0.5
         i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
         fu, fv = u - i, v - j
         top = self._px(i, j) * (1 - fu) + self._px(i + 1, j) * fu
@@ -368,7 +369,7 @@ def build(only=None):
         lod, tid, raw, tris, count, anchor, bbox = job
         out = raw.with_suffix(".packed.glb")
         flags = ["-cc"] if lod == "near" else ["-cc", "-vp", "12"]   # far: ~1 m steps over a z13 tile, sub-pixel there
-        subprocess.run(["npx", "-y", GLTFPACK, "-i", str(raw), "-o", str(out), *flags], check=True, capture_output=True)
+        gltfpack(raw, out, *flags)
         data = out.read_bytes()
         name = f"{lod}-{tid}.{hashlib.sha256(data).hexdigest()[:8]}.glb"
         (PUBLIC / name).write_bytes(data)

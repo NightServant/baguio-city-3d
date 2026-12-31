@@ -94,9 +94,9 @@ export function VenueList({ venueCategory }: { venueCategory: VenueCategory | nu
     map.easeTo({ center: [venue.lng, venue.lat], zoom: Math.max(map.getZoom(), 15.5) });
     // Lazy-load maplibre-gl so server prerender never touches window.
     void (async () => {
-      const maplibregl = (await import("maplibre-gl")).default;
+      const { Popup } = await import("@/lib/map/maplibre");
       popupRef.current?.remove();
-      popupRef.current = new maplibregl.Popup({ offset: 12, closeButton: true, maxWidth: "260px" })
+      popupRef.current = new Popup({ offset: 12, closeButton: true, maxWidth: "260px" })
         .setLngLat([venue.lng, venue.lat])
         .setHTML(
           `<div style="font-family:inherit">

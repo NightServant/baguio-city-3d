@@ -85,8 +85,8 @@ export function DeepLink() {
           if (!v || !Number.isFinite(v.lng) || !Number.isFinite(v.lat)) return;
           const center: [number, number] = [v.lng, v.lat];
           whenSettled(map, () => map.easeTo({ center, zoom: 16, duration: motionDuration(1800), essential: true }));
-          const maplibregl = (await import("maplibre-gl")).default;
-          new maplibregl.Popup({ closeButton: true, offset: 12 })
+          const { Popup } = await import("@/lib/map/maplibre");
+          new Popup({ closeButton: true, offset: 12 })
             .setLngLat(center)
             .setText(v.name)
             .addTo(map);

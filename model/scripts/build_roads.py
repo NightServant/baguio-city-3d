@@ -35,8 +35,8 @@ build_flora.py: run it after this). Run: uv run model/scripts/build_roads.py"""
 import hashlib
 import json
 import math
-import subprocess
 import sys
+import multiprocessing
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -49,7 +49,7 @@ from shapely.strtree import STRtree
 from build_massing import EXAG, Ground, load_buildings, slippy, tile_bounds, write_glb
 from common import DATA, LANDMARKS, LM_DATA, LOCAL_TM, OSM, PADDED, ROOT
 from landmark_osm import areas, grid_mesh
-from pack_landmark import GLTFPACK
+from pack_landmark import gltfpack
 
 LANE_M = 3.1          # measured on Session Road (3.13 m, landmark_osm.py streets)
 DEFAULT_LANES = {"motorway": 4, "trunk": 2, "primary": 2, "secondary": 2, "tertiary": 2, "unclassified": 2,
@@ -388,6 +388,10 @@ def solid(pos, col, tri, c, d, along, across, z0, z1, colour):
     col.extend([colour] * 8)
     tri.extend([[k + i for i in f] for f in ((0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5),
                                               (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7))])
+
+
+def _run_z15(xy):
+    return _z15(xy)
 
 
 def build():
@@ -778,9 +782,19 @@ def build():
     for old in WORK.glob("*.glb"):
         old.unlink()
     jobs = []
-    with ThreadPoolExecutor(8) as pool:
-        for res in pool.map(lambda xy: tile(15, *xy), [(x, y) for x in range(min(x0, x1), max(x0, x1) + 1) for y in range(min(y0, y1), max(y0, y1) + 1)]):
+    global _z15                                          # forked workers inherit the loaded city; the results come back pickled
+
+    def _z15(xy):
+        people.clear(), along_count.clear()
+        return tile(15, *xy), list(people), list(along_count)
+
+    every_person, carved = [], []
+    with multiprocessing.get_context("fork").Pool(8) as pool:
+        for res, ppl, alo in pool.imap(_run_z15, [(x, y) for x in range(min(x0, x1), max(x0, x1) + 1) for y in range(min(y0, y1), max(y0, y1) + 1)]):
             jobs += res
+            every_person += ppl
+            carved += alo
+    people, along_count = every_person, carved
     ll = lambda pts: np.column_stack(inv.transform(*np.asarray(pts, float).reshape(-1, 2).T)) if len(pts) else np.empty((0, 2))
     paved = shapely.transform(shapely.GeometryCollection([b for b, _ in bands] + meds), lambda c: np.column_stack(inv.transform(c[:, 0], c[:, 1])))
     np.savez_compressed(WORK / "sites.npz", person=ll(people), median_tree=ll(m_trees), median_shrub=ll(m_shrubs),
@@ -795,7 +809,7 @@ def build():
     def pack(job):
         tid, raw, tris, anchor, bbox = job
         packed = raw.with_suffix(".packed.glb")
-        subprocess.run(["npx", "-y", GLTFPACK, "-i", str(raw), "-o", str(packed), "-cc"], check=True, capture_output=True)
+        gltfpack(raw, packed, "-cc")
         data = packed.read_bytes()
         name = f"{tid}.{hashlib.sha256(data).hexdigest()[:8]}.glb"
         (PUBLIC / name).write_bytes(data)

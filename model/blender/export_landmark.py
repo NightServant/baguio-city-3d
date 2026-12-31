@@ -45,4 +45,8 @@ def export_landmark_glb(collection_name, out_path, image_format="WEBP", image_qu
 
 
 slug = sys.argv[sys.argv.index("--") + 1]
+# Keep only this landmark in memory (the .blend is not saved): for each object, the exporter's Object.users_collection
+# scans every object of every collection, which took minutes; this takes under a second.
+own = set(bpy.data.collections[f"LM_{slug}"].all_objects)
+bpy.data.batch_remove([o for o in bpy.data.objects if o not in own])
 print("EXPORT", json.dumps(export_landmark_glb(f"LM_{slug}", str(ROOT / "model" / "data" / "out" / f"{slug}.raw.glb"))))

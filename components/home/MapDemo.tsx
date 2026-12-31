@@ -71,9 +71,9 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
 
     async function loadMap() {
       try {
-        const { default: maplibregl } = await import("maplibre-gl");
+        const { Map } = await import("@/lib/map/maplibre");
         if (cancelled || !canvasRef.current) return;
-        const map = new maplibregl.Map({
+        const map = new Map({
           container: canvasRef.current,
           style: BASEMAP_STYLE,
           center: DEFAULT_CAMERA.center as [number, number],

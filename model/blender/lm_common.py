@@ -75,7 +75,8 @@ _tiles = {}
 
 def map_ground(fp, pts):
     """Elevation (m) of the terrain the app draws (AWS Terrarium z14, lib/map/sources.ts) under local points
-    (x east, y north, metres from fp's anchor), sampled as MapLibre does: bilinear, pixel i at coordinate i.
+    (x east, y north, metres from fp's anchor), sampled as MapLibre 6 does: bilinear between cell centres
+    (pixel i at coordinate i + 0.5; build_massing.Ground is the same rule).
     Local metres -> degrees is linear about the anchor (WGS84 radii): within a few hundred metres the
     tmerc frame's scale and convergence error is centimetres."""
     alng, alat = fp["anchor_lnglat"]
@@ -93,8 +94,8 @@ def map_ground(fp, pts):
     out = []
     for x, y in pts:
         lng, lat = alng + x / m_lng, alat + y / m_lat
-        u = (lng + 180) / 360 * n
-        v = (1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n
+        u = (lng + 180) / 360 * n - 0.5
+        v = (1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n - 0.5
         i, j = math.floor(u), math.floor(v)
         fu, fv = u - i, v - j
         top = px(i, j) * (1 - fu) + px(i + 1, j) * fu
