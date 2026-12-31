@@ -4,6 +4,7 @@ import type { Texture } from "three";
 import { mapQuality } from "@/lib/map/quality";
 import { finishMaterial } from "./finish";
 import { rand } from "./surfaceNoise";
+import { TREE_SWAY, wind, WIND_PARS } from "./wind";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
@@ -121,13 +122,14 @@ export function leafMaterial(k: ThreeKit) {
     Object.assign(m, { blending: k.CustomBlending, blendSrc: k.OneFactor, blendDst: k.ZeroFactor, blendSrcAlpha: k.OneFactor, blendDstAlpha: k.OneFactor });
   }
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
+    Object.assign(sh.uniforms, uniforms, wind);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>
 attribute vec2 leaf; // a card's corner from its middle, metres; zero where nothing turns
 uniform vec3 uRight, uUp;
 varying vec2 vLeaf;
-varying vec3 vPetal;`)
+varying vec3 vPetal;
+${WIND_PARS}`)
       .replace("#include <color_vertex>", `#include <color_vertex>
   vLeaf = uv;
   vPetal = instanceColor.rgb;
@@ -139,7 +141,7 @@ varying vec3 vPetal;`)
     vec3 corner = uRight * leaf.x + uUp * leaf.y;
     mvPosition.xyz += corner * length(instanceMatrix[1].xyz);
     vNormal = normalize(normalize(vNormal) + corner / wide); // each clump is lit as a ball
-  }
+  }${TREE_SWAY}
   gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>

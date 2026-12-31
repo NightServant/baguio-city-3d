@@ -2,7 +2,7 @@
 // namespace, so the bundler drops the parts of three the layer never uses (contract C6: 3D runtime <= 180 KiB gzip;
 // the namespace import measured about 205 KiB, M7 2026-10-06).
 export {
-  ACESFilmicToneMapping, AdditiveBlending, BatchedMesh, BufferAttribute, BufferGeometry, Camera, CanvasTexture, Color, CustomBlending, DepthTexture, DirectionalLight,
+  ACESFilmicToneMapping, AdditiveBlending, BatchedMesh, Box3, BufferAttribute, BufferGeometry, Camera, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, DepthTexture, DirectionalLight,
   DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, OneFactor, Quaternion, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderMaterial, SRGBColorSpace,
   Texture, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor,

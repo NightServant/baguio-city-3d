@@ -664,13 +664,13 @@
       "slug": "philippine-military-academy",
       "lng": 120.620644,
       "lat": 16.35909,
-      "url": "/models/landmarks/philippine-military-academy.3eb0c709.glb",
+      "url": "/models/landmarks/philippine-military-academy.35f64634.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 2736,
-      "bytes": 16104,
-      "geometryBytes": 14918,
-      "sha256": "3eb0c709145b0b53234086d1640ccc786533718e564affbe291627c88d666a4d"
+      "triangles": 2966,
+      "bytes": 19172,
+      "geometryBytes": 17820,
+      "sha256": "35f64634538d5f0089da853021fbd267888022df09b27ce810f4f37c38f067d8"
     },
     {
       "slug": "session-road",

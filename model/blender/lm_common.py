@@ -589,28 +589,20 @@ class Shapes:
         return ob
 
 
-def flag(coll, name, x, y, top, heading_deg, width=1.8):
-    """The Philippine flag, blue side up, as a cloth of 12 x 6 squares from its pole at (x, y) with its upper edge at
-    `top`. Its u runs 0 to 1 from the hoist to the free edge: Phase 6 moves it by that. MAT_*_flag stays its own material."""
-    r, c = np.mgrid[0:64, 0:128]
-    v, u = (r + 0.5) / 64, (c + 0.5) / 64                       # v up from the foot, u in heights of the flag
-    rgb = np.where((v > 0.5)[..., None], (0.0, 0.22, 0.66), (0.81, 0.07, 0.15))
-    rgb = np.where((u < 0.866 * (1 - np.abs(2 * v - 1)))[..., None], (1.0, 1.0, 1.0), rgb)
-    stars = [(0.289, 0.5, 0.13), (0.07, 0.13, 0.045), (0.07, 0.87, 0.045), (0.76, 0.5, 0.045)]     # the sun and three stars, as dots
-    for su, sv, sr in stars:
-        rgb = np.where((np.hypot(u - su, v - sv) < sr)[..., None], (0.99, 0.82, 0.09), rgb)
-    img = bpy.data.images.get("TEX_flag_sign") or bpy.data.images.new("TEX_flag_sign", 128, 64)
-    img.pixels.foreach_set(np.dstack([rgb, np.ones((64, 128))]).astype(np.float32).ravel())
-    img.pack()
-    mat = textured(f"MAT_{coll.name[3:].replace('-', '_')}_flag", img, (0.5, 0.2, 0.3), 0.8)
-    h, t = width / 2, math.radians(heading_deg)
+def cloths(coll, name, mat, flags, nu, nv):
+    """Flags as one mesh, each a cloth of nu x nv squares from its pole at (x, y), its upper edge at `top`: flags are
+    (x, y, top, heading_deg, width, height, v0, v1). u runs 0 to 1 from the pole to the free edge and the app waves them by
+    that (components/map/layers/wind.ts), all one way, so flags of one mesh fly the same way; v runs v0 to v1 up the picture."""
     verts, faces, uvs = [], [], []
-    for j in range(7):
-        for i in range(13):
-            d, sag = width * i / 12, 0.07 * width * math.sin(i / 12 * 2 * math.pi) * i / 12          # at rest, a light fold
-            verts.append((x + d * math.sin(t) + sag * math.cos(t), y + d * math.cos(t) - sag * math.sin(t), top - h + h * j / 6))
-            uvs.append((i / 12, j / 6))
-    faces = [(j * 13 + i, j * 13 + i + 1, j * 13 + i + 14, j * 13 + i + 13) for j in range(6) for i in range(12)]
+    for x, y, top, heading_deg, width, height, v0, v1 in flags:
+        o, t = len(verts), math.radians(heading_deg)
+        for j in range(nv + 1):
+            for i in range(nu + 1):
+                d, sag = width * i / nu, 0.07 * width * math.sin(i / nu * 2 * math.pi) * i / nu          # at rest, a light fold
+                verts.append((x + d * math.sin(t) + sag * math.cos(t), y + d * math.cos(t) - sag * math.sin(t), top - height + height * j / nv))
+                uvs.append((i / nu, v0 + (v1 - v0) * j / nv))
+        n = nu + 1
+        faces += [(o + j * n + i, o + j * n + i + 1, o + j * n + i + n + 1, o + j * n + i + n) for j in range(nv) for i in range(nu)]
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     layer = me.uv_layers.new(name="UVMap")
@@ -620,6 +612,27 @@ def flag(coll, name, x, y, top, heading_deg, width=1.8):
     ob = bpy.data.objects.new(name, me)
     coll.objects.link(ob)
     return ob
+
+
+def flag_material(coll, tex, rgb, mean_rgb):
+    """MAT_<slug>_flag: its own material, by whose name the app knows a flag. rgb: rows from the foot up."""
+    h, w, _ = rgb.shape
+    img = bpy.data.images.get(tex) or bpy.data.images.new(tex, w, h)
+    img.pixels.foreach_set(np.dstack([rgb, np.ones((h, w))]).astype(np.float32).ravel())
+    img.pack()
+    return textured(f"MAT_{coll.name[3:].replace('-', '_')}_flag", img, mean_rgb, 0.8)
+
+
+def flag(coll, name, x, y, top, heading_deg, width=1.8):
+    """The Philippine flag, blue side up, from its pole at (x, y) with its upper edge at `top`."""
+    r, c = np.mgrid[0:64, 0:128]
+    v, u = (r + 0.5) / 64, (c + 0.5) / 64                       # v up from the foot, u in heights of the flag
+    rgb = np.where((v > 0.5)[..., None], (0.0, 0.22, 0.66), (0.81, 0.07, 0.15))
+    rgb = np.where((u < 0.866 * (1 - np.abs(2 * v - 1)))[..., None], (1.0, 1.0, 1.0), rgb)
+    stars = [(0.289, 0.5, 0.13), (0.07, 0.13, 0.045), (0.07, 0.87, 0.045), (0.76, 0.5, 0.045)]     # the sun and three stars, as dots
+    for su, sv, sr in stars:
+        rgb = np.where((np.hypot(u - su, v - sv) < sr)[..., None], (0.99, 0.82, 0.09), rgb)
+    return cloths(coll, name, flag_material(coll, "TEX_flag_sign", rgb, (0.5, 0.2, 0.3)), [(x, y, top, heading_deg, width, width / 2, 0.0, 1.0)], 12, 6)
 
 
 # --- Ready-made CC0 assets (owner request 2026-10-05) -----------------------------------------------

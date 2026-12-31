@@ -48,7 +48,7 @@ const findMap = () => {
 };
 
 async function worker() {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: "light" });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: "light", reducedMotion: "reduce" }); // stills: nothing sways
   let errors = [];
   let loading = 0;
   page.on("pageerror", (e) => errors.push(e.message));

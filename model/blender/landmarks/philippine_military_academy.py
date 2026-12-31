@@ -26,7 +26,15 @@ BLUE = lm.material("MAT_pma_blue", srgb(36, 112, 206), 0.6)              # [S3] 
 WHITE = lm.material("MAT_pma_white", srgb(240, 240, 236), 0.7)           # [S3] lettering, canopy, posts
 GOLD = lm.material("MAT_pma_gold", srgb(222, 176, 52), 0.5)              # [S3] the crests
 DARK = lm.material("MAT_pma_dark", srgb(30, 32, 36), 0.6)                # [S3] the arch's shade and the fence
-FLAGS = [lm.material(f"MAT_pma_flag_{i}", srgb(*c), 0.7) for i, c in enumerate(((206, 40, 40), (40, 160, 70), (232, 200, 40), (240, 240, 236), (40, 90, 190)))]
+PENNANTS = ((206, 40, 40), (40, 160, 70), (232, 200, 40), (240, 240, 236), (40, 90, 190))
+flags = []                                      # (x, y, top, heading, width, height, v0, v1): lm.cloths
+
+
+def pennant(k, x, y, top, width, height):
+    band = k % len(PENNANTS)                               # one colour: the middle of its band in the picture
+    flags.append((x, y, top, 90.0, width, height, (band + 0.2) / len(PENNANTS), (band + 0.8) / len(PENNANTS)))
+
+
 PINES = lm.FloraMix("forest")   # mixed species (owner 2026-10-07: "not just pine trees"), model/flora.json
 S = lm.Shapes(coll, 0.0, {FIELD.name: 10.0})
 G = lm.Shapes(coll, 90.0, {})                   # the grandstand's frame: a east along it, w south (to the field)
@@ -59,7 +67,7 @@ S.arch_panel("arch", "a", GY0 - 0.02, mid, 5.0, z0, z0 + 5.5, 0.05, DARK, round_
 S.box("canopy", GY0 + 1.5, GY1 - 1.0, GA0 + 16.0, GA1 - 16.0, z0 + H, z0 + H + 1.8, WHITE)  # [S3] the raised roof canopy
 for k, fx in enumerate(np.linspace(GA0 + 18.0, GA1 - 18.0, 12)):                       # flags along the roof
     S.beam(f"roof_pole_{k}", (fx, GY0 + 1.0, z0 + H + 1.8), (fx, GY0 + 1.0, z0 + H + 5.0), 0.04, WHITE)
-    S.box(f"roof_flag_{k}", GY0 + 0.98, GY0 + 1.02, fx + 0.05, fx + 1.1, z0 + H + 4.2, z0 + H + 4.9, FLAGS[k % len(FLAGS)])
+    pennant(k, fx, GY0 + 1.0, z0 + H + 4.9, 1.1, 0.7)
 # the fence along the field's edge in front of the stand, with a flag on every third post [S3]
 FY = GY0 - 4.0
 zf = max(lm.rel_ground(fp, [(GA0, FY), (mid, FY), (GA1, FY)])) + 0.1
@@ -68,7 +76,9 @@ for k, fx in enumerate(np.arange(GA0, GA1 + 0.1, 3.0)):
     S.beam(f"fence_post_{k:02d}", (fx, FY, zf - 0.3), (fx, FY, zf + 1.0), 0.06, WHITE)
     if k % 3 == 1:
         S.beam(f"fence_pole_{k:02d}", (fx, FY - 0.5, zf), (fx, FY - 0.5, zf + 4.5), 0.03, WHITE)
-        S.box(f"fence_flag_{k:02d}", FY - 0.52, FY - 0.48, fx + 0.05, fx + 0.9, zf + 3.8, zf + 4.4, FLAGS[k % len(FLAGS)])
+        pennant(k, fx, FY - 0.5, zf + 4.4, 0.9, 0.6)
+rows = np.repeat(np.array(PENNANTS) / 255.0, 16, axis=0)
+lm.cloths(coll, "pennants", lm.flag_material(coll, "TEX_pma_flag_sign", np.repeat(rows[:, None], 64, axis=1), (0.6, 0.45, 0.35)), flags, 6, 2)
 
 # Pines along the field's west and east edges [S3], about every 24 m
 n = 0
@@ -83,7 +93,6 @@ for k in range(len(FIELD_RING)):
         if lm.inside(FIELD_RING, px, py):
             px, py = px - 18.0 * nx, py - 18.0 * ny
         z = lm.rel_ground(fp, [(px, py)], low=True)[0] - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"tree_{n:02d}", PINES[n], px, py, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
         n += 1
 

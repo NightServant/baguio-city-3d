@@ -13,6 +13,7 @@ import { readGlb, type Part, type PartMaterial } from "@/lib/map/glb";
 import { landmarksInReach } from "@/lib/map/landmarks";
 import { pictureArea } from "@/lib/map/shadow";
 import { cameraReach, seesBuildings, seesDetail } from "@/lib/map/lod";
+import { lift, LIFT_MS, startMotion } from "@/lib/map/motion";
 import { mapQuality } from "@/lib/map/quality";
 import { DAY, linear, NIGHT, rimDirection, srgbToLinear, SUN, toModel } from "@/lib/map/light";
 import { originMatrix, sceneMatrix, scenePoint } from "@/lib/map/modelTransform";
@@ -20,12 +21,13 @@ import { useMapStore } from "@/stores/useMapStore";
 import { finishMaterial, placeEye, placeHaze, placeMarks } from "./finish";
 import { createGlow } from "./glow";
 import { Lamps, lampsIn } from "./lamps";
-import { litPicture, weathered } from "./landmarkPaint";
+import { litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
 import { NIGHT_PARS, placeNight, withNight } from "./night";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
 import { NOISE_PARS, withNoise } from "./surfaceNoise";
 import { water } from "./water";
+import { flag, wind } from "./wind";
 import { KIT_REACH, partCopies, type PartsIndex, type RecordTile } from "./kit";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
 import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
@@ -365,7 +367,7 @@ function whenFirstIdle(map: MapLibreMap) {
 }
 
 // Everything 3D, kept for the visit: it outlives a style swap and a lost WebGL context, and the next map picks it up.
-interface Landmark { entry: LandmarkEntry; batches: Batch[]; meshes: { mesh: Mesh; local: Matrix4 }[]; ground: number | null; on: boolean }
+interface Landmark { entry: LandmarkEntry; batches: Batch[]; meshes: { mesh: Mesh; local: Matrix4 }[]; ground: number | null; up: number; box: Box; on: boolean }
 interface World {
   scene: Scene;
   sky: HemisphereLight;
@@ -379,13 +381,14 @@ interface World {
   flora: Group | null;
   kit: Group | null; // the small parts on houses
   version: number; // changes with what stands in the scene, for the shadows
+  open: { slug: string | null; rising: number; at: number }; // the landmark whose sheet is open, how long it has been rising, and the last frame of that
 }
 let world: World | null = null;
 function getWorld(k: Kit): World {
   if (world) return world;
   const scene = new k.Scene();
   const w: World = { scene, lamps: new Map(), lampLight: new Lamps(k, scene), sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
-    batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, kit: null, version: 0 };
+    batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, kit: null, version: 0, open: { slug: null, rising: 0, at: 0 } };
   w.key.position.set(...toModel(SUN.azimuthDeg, SUN.altitudeDeg));
   w.scene.add(w.sky, w.key, w.rim); // render() sets their light by theme
   return (world = w);
@@ -436,13 +439,25 @@ function forget(w: World, slug: string) {
 }
 
 function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
-  const l: Landmark = { entry, batches: [], meshes: [], ground: null, on: true };
+  const walls = new k.Box3(), one = new k.Box3();
+  for (const p of parts) {
+    if (isGroundMaterial(p.material.name)) continue;
+    p.geometry.computeBoundingBox();
+    for (const at of p.matrices) walls.union(one.copy(p.geometry.boundingBox!).applyMatrix4(at));
+  }
+  const { min, max } = walls;
+  const l: Landmark = { entry, batches: [], meshes: [], ground: null, up: 0, on: true, box: { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: (max.x - min.x) / 2 + 0.1, d: (max.z - min.z) / 2 + 0.1 } };
   w.landmarks.set(entry.slug, l);
   const plain = new Map<Batch, Part[]>();
   const nowhere = new k.Matrix4().makeScale(0, 0, 0); // until stand() knows the ground under it
   for (const p of parts) {
     const m = p.material, photo = isGroundMaterial(m.name), casts = !photo || isRoof(m.name);
-    const wet = m.name.endsWith("_water"), patch = photo ? imageryGround : wet ? water : m.map ? litPicture : weathered;
+    const wet = m.name.endsWith("_water"), flies = m.name.endsWith("_flag"); // a flag has a picture: lm_common.py cloths
+    const patch = photo ? imageryGround : wet ? water : (mat: MeshStandardMaterial, k: Kit) => {
+      if (flies) flag(mat, p.geometry, k);
+      else (m.map ? litPicture : weathered)(mat, k);
+      opened(mat);
+    };
     if (m.map) {
       const mat = material(k, m, painted(p), rounded(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
@@ -477,15 +492,31 @@ function showLandmark(w: World, l: Landmark, on: boolean) {
 
 /** Set the landmarks on the terrain as it is drawn now; its height under them changes with the zoom's detail. */
 function stand(k: Kit, w: World, map: MapLibreMap) {
+  const { activeSheet, selectedSlug } = useMapStore.getState().ui, slug = activeSheet === "destination" ? selectedSlug : null;
+  if (w.open.slug !== slug) w.open = { slug, rising: 0, at: 0 };
+  const o = slug ? w.landmarks.get(slug) : undefined;
+  // it rises once it is there and the camera has arrived, for those who like things to move
+  if (o?.on && o.ground != null && w.open.rising < LIFT_MS && !map.isMoving() && mapQuality() === "full" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const now = performance.now();
+    if (w.open.at) w.open.rising += Math.min(now - w.open.at, 50); // tiles arrive with the camera, and may hold a frame up
+    w.open.at = now;
+    map.triggerRepaint();
+  }
+  placeOpened();
   for (const l of w.landmarks.values()) {
     if (!l.on) continue;
-    const { lng, lat, altitudeM, rotationDeg, slug } = l.entry;
-    const ground = map.queryTerrainElevation([lng, lat]);
-    if (ground == null || (l.ground != null && Math.abs(ground - l.ground) < 0.01)) continue; // no terrain yet: try again next frame
+    const { lng, lat, altitudeM, rotationDeg } = l.entry;
+    const seen = map.queryTerrainElevation([lng, lat]), ground = seen != null && l.ground != null && Math.abs(seen - l.ground) < 0.01 ? l.ground : seen;
+    if (ground == null) continue; // no terrain yet: try again next frame
+    const open = slug === l.entry.slug, up = open ? lift(w.open.rising) : 0, still = ground === l.ground && up === l.up;
+    if (still && !open) continue;
+    const place = new k.Matrix4().fromArray(sceneMatrix({ lng, lat, rotationDeg }, ground + altitudeM + up));
+    if (open) placeOpened(place, l.box);
+    if (still) continue;
+    if (ground !== l.ground) w.version++; // its shadow stays where it was while it rises
     l.ground = ground;
-    w.version++;
-    const place = new k.Matrix4().fromArray(sceneMatrix({ lng, lat, rotationDeg }, ground + altitudeM));
-    for (const b of l.batches) b.place(slug, place);
+    l.up = up;
+    for (const b of l.batches) b.place(l.entry.slug, place);
     for (const { mesh, local } of l.meshes) {
       mesh.matrix.multiplyMatrices(place, local);
       mesh.matrixWorldNeedsUpdate = true;
@@ -606,7 +637,7 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       renderer.resetState(); // hand the shared context back clean, as MapLibre's three.js-on-terrain example does
       if (report) {
         const { render: { calls, triangles }, memory: { geometries, textures } } = renderer.info;
-        (window as unknown as { __renderInfo?: unknown }).__renderInfo = { calls, triangles, geometries, textures };
+        (window as unknown as { __renderInfo?: unknown }).__renderInfo = { calls, triangles, geometries, textures, lift: w.landmarks.get(w.open.slug ?? "")?.up ?? 0 };
       }
     },
   };
@@ -879,18 +910,22 @@ export function useModelLayer(map: MapLibreMap) {
       });
     map.on("webglcontextrestored", onRestored);
 
+    let stopMotion = () => {};
     whenFirstIdle(map).then(() => {
       if (cancelled) return;
+      stopMotion = startMotion(map, mapQuality(), wind.uTime, wind.uSway);
       void update();
       map.on("moveend", update);
     });
     const unsubscribe = useMapStore.subscribe((s, prev) => {
       if (s.ui.selectedSlug !== prev.ui.selectedSlug) void whenFirstIdle(map).then(update);
+      if (s.ui.activeSheet !== prev.ui.activeSheet) map.triggerRepaint(); // an opened landmark catches the light, a closed one no more
     });
 
     return () => {
       cancelled = true;
       unsubscribe();
+      stopMotion();
       if (isTornDown(map)) return;
       map.off("moveend", update);
       map.off("webglcontextrestored", onRestored);

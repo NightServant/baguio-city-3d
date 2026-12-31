@@ -47,6 +47,7 @@ test("windows are lit at night, at once, and never by day", async ({ page }) => 
 
 test("lights glow at night, nothing else does, and the day costs and shows nothing", async ({ page }) => {
   test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" }); // two pictures of the same moment
   await open(page, "full");
   await lookAt(page, SESSION_ROAD, 17.6, 62, 30);
   await page.waitForTimeout(3_000);

@@ -1,5 +1,6 @@
-// How a landmark's own materials look: its plain paint weathers, its glass and its pictured fronts light up after dark.
-import type { MeshStandardMaterial } from "three";
+// How a landmark's own materials look: its plain paint weathers, its glass and its pictured fronts light up after dark, and
+// all of it catches more light while its sheet is open.
+import type { Matrix4, MeshStandardMaterial } from "three";
 import { linear } from "@/lib/map/light";
 import { mapQuality } from "@/lib/map/quality";
 import { NIGHT_PARS, withNight } from "./night";
@@ -67,4 +68,30 @@ ${GLASS_LIGHT}
       "#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + 0.4 * worn.r, 0.05, 1.0);");
   };
   m.customProgramCacheKey = () => (full ? "weathered-full" : "weathered");
+}
+
+const openUniforms = { uOpen: { value: 0 }, uOpenX: { value: [0, 0, 0] }, uOpenZ: { value: [0, 0, 0] } };
+export interface Box { x: number; z: number; w: number; d: number } // its middle and half its sides, in the landmark's own metres
+/** Once per frame: the landmark whose sheet is open, by its box and where that stands in the scene; none without them. */
+export function placeOpened(place?: Matrix4, box?: Box) {
+  openUniforms.uOpen.value = place && box ? 1 : 0;
+  if (!place || !box) return;
+  const e = place.clone().invert().elements;
+  openUniforms.uOpenX.value = [e[0] / box.w, e[8] / box.w, (e[12] - box.x) / box.w];
+  openUniforms.uOpenZ.value = [e[2] / box.d, e[10] / box.d, (e[14] - box.z) / box.d];
+}
+/** On top of a landmark material's own changes: inside the opened landmark's box (landmarks share materials) a quarter more
+ *  light, and the rim's on faces that turn away. ESTIMATES, by eye: enough to pick it out of the city, by day and by night. */
+export function opened(m: MeshStandardMaterial) {
+  const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, renderer) => {
+    own(sh, renderer);
+    Object.assign(sh.uniforms, openUniforms);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uOpen;\nuniform vec3 uOpenX, uOpenZ;")
+      .replace("#include <opaque_fragment>", `if (uOpen > 0.0 && max(abs(dot(vec3(vPosM.xz, 1.0), uOpenX)), abs(dot(vec3(vPosM.xz, 1.0), uOpenZ))) < 1.0)
+    outgoingLight = outgoingLight * 1.25 + directionalLights[1].color * 0.6 * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `${key}|open`;
 }
