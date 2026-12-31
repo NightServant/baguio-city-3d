@@ -119,7 +119,6 @@ for gx in np.arange(min(xs), max(xs), 26.0):
         if not lm.inside(park, x, y) or any(math.hypot(x - hx, y - hy) < 6 for hx, hy in huts + centres):
             continue
         z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"tree_{n:02d}", TREES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.8, 1.15))
         n += 1
 

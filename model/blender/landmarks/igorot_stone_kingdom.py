@@ -92,7 +92,6 @@ for k in range(0, len(ring)):
         if lm.inside(ring, x, y):
             continue
         z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"tree_{n:02d}", TREES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
         n += 1
 

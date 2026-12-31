@@ -164,7 +164,6 @@ for wa, aa in ((-40.0, -34.0), (-40.0, 34.0), (-60.0, -30.0), (-60.0, 30.0), (-9
                (-120.0, 24.0), (-150.0, -22.0), (-150.0, 22.0), (10.0, -36.0), (12.0, 36.0), (30.0, 0.0)):
     x, y, _ = H.P(aa + rng.uniform(-3, 3), wa + rng.uniform(-3, 3), 0.0)
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-    lowest = min(lowest, z)
     lm.place(coll, f"tree_{n:02d}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     n += 1
 

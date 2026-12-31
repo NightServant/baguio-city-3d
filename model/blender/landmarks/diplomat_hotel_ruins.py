@@ -97,7 +97,6 @@ for t in np.linspace(0, 2 * math.pi, 8, endpoint=False):
     r = 34.0 + rng.uniform(-4, 6)
     x, y = r * math.cos(t), r * math.sin(t)
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-    deep = min(deep, z)
     lm.place(coll, f"tree_{n:02d}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     n += 1
 

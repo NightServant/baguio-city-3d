@@ -295,7 +295,6 @@ for gx in np.arange(-150.0, 120.0, 13.0):
         if lm.inside(RINGS[0], x, y) or lm.inside(SKY, x, y) or d > 30.0 or d < 6.0 or x > 40.0 or rng.uniform() < 0.45:
             continue
         z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"pine_{k:02d}", PINES[k], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
         k += 1
 

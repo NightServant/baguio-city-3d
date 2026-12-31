@@ -198,7 +198,6 @@ L.letters("welcome", "WELCOME", (-1.9, -6.0, z0 + 0.0), (-1, 0, 0), (0, 0, 1), 0
 n = 0
 for x, y in ((-14.0, -10.0), (-16.0, 4.0), (-12.0, 14.0), (-24.0, -2.0), (-22.0, 16.0), (-20.0, -16.0)):
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-    zl = min(zl, z)
     lm.place(coll, f"tree_{n}", TREES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     n += 1
 

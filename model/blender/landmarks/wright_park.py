@@ -118,7 +118,6 @@ for row_w in (14.0,):
             ta, tw = a + rng.uniform(-2, 2), side * (row_w + rng.uniform(-1.5, 1.5))
             x, y = P(ta, tw)
             z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-            lowest = min(lowest, z)
             lm.place(coll, f"tree_{n:03d}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
             n += 1
 

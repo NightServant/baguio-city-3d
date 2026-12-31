@@ -87,7 +87,6 @@ for t in np.linspace(0, 2 * math.pi, 9, endpoint=False):
     if y > 24.0:                                       # keep the road side clear
         continue
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-    zl = min(zl, z)
     lm.place(coll, f"tree_{n}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     n += 1
 

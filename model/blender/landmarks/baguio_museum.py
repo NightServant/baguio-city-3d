@@ -75,7 +75,6 @@ for a, w in ((A0 - 6, W0 - 4), (A1 + 6, W0 - 2), (A1 + 5, W1 + 5), (A0 - 5, W1 +
     x, y, _ = M.P(a + rng.uniform(-1.5, 1.5), w + rng.uniform(-1.5, 1.5), 0.0)
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
     lm.place(coll, f"tree_{n}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
-    zb = min(zb, z)
     n += 1
 
 hx, hy, _ = M.P(cA + 3.5, BW0 - 3.0, 0.0)

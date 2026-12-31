@@ -87,7 +87,6 @@ for k in range(0, len(pts)):
         a, w = a0 + (a1 - a0) * t / L, w0 + (w1 - w0) * t / L
         x, y, _ = O.P(a + rng.uniform(-2, 2), w + rng.uniform(-2, 2), 0.0)
         z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"tree_{n:02d}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
         n += 1
 

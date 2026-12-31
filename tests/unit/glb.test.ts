@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 const bytes = (f: string) => { const b = readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 const files = (dir: string) => readdirSync(`public/models/${dir}`).filter((f) => f.endsWith(".glb")).map((f) => `public/models/${dir}/${f}`);
-const all = ["buildings", "roads", "flora", "landmarks"].flatMap(files);
+const all = ["buildings", "roads", "flora", "kit", "landmarks"].flatMap(files);
 const landmark = (slug: string) => files("landmarks").find((f) => f.includes(`/${slug}.`))!;
 
 describe("readGlb", () => {
@@ -93,7 +93,7 @@ describe("readGlb", () => {
       for (const m of j.meshes) for (const p of m.primitives) {
         if ((p.mode ?? 4) !== 4 || p.indices == null || p.material == null) odd.add(`${f}: primitive`);
         for (const [k, a] of Object.entries(p.attributes)) {
-          const shapes = f.includes("/archetypes."); // the trees and people, copied as they are; the batches of the rest need one format
+          const shapes = /\/(archetypes|parts)\./.test(f); // trees, people and house parts, copied as they are; the batches of the rest need one format
           const want = { POSITION: shapes ? "5126 VEC3" : "5123 VEC3", COLOR_0: "5121 VEC4", TEXCOORD_0: "5123 VEC2", TEXCOORD_1: shapes ? "5126 VEC2" : "",
             NORMAL: shapes || f.includes("/landmarks/") ? "5120 VEC3" : "" }[k];
           if (`${j.accessors[a].componentType} ${j.accessors[a].type}` !== want) odd.add(`${f}: ${k}`);

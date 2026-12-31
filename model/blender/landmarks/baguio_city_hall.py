@@ -158,7 +158,6 @@ for a, w in ((-30.0, -27.0), (-50.0, -27.0), (25.0, -18.0), (50.0, -27.0), (-10.
     x, y, _ = B.P(a + rng.uniform(-2, 2), w + rng.uniform(-2, 2), 0.0)
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
     lm.place(coll, f"tree_{n}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
-    zl = min(zl, z)
     n += 1
 
 lm.finish_all(coll, 0.12)

@@ -148,7 +148,6 @@ for gx in np.arange(-110.0, 110.0, 26.0):
         if not lm.inside(outline, x, y) or any(math.hypot(x - cx, y - cy) < r for cx, cy, r in keep_clear):
             continue
         z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"tree_{n:02d}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
         n += 1
 

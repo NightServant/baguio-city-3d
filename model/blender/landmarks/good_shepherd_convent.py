@@ -90,7 +90,6 @@ n = 0
 for a, w in ((-22.0, -16.0), (-20.0, 4.0), (0.0, -17.0), (24.0, -12.0), (30.0, 2.0), (16.0, 22.0), (34.0, 26.0), (-8.0, 22.0)):
     x, y, _ = B.P(a + rng.uniform(-2, 2), w + rng.uniform(-2, 2), 0.0)
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-    zl = min(zl, z)
     lm.place(coll, f"tree_{n}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     n += 1
 

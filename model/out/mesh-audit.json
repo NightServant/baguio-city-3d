@@ -37,12 +37,12 @@
   },
   "baguio-cathedral": {
    "doubles": 65,
-   "faces": 1883,
+   "faces": 2337,
    "flipped": 0,
    "loose": 0,
-   "ngon": 77,
+   "ngon": 149,
    "nonmanifold": 0,
-   "objects": 155,
+   "objects": 183,
    "px_per_m": {
     "TEX_cathedral_roof": [
      113,
@@ -55,24 +55,24 @@
      85
     ],
     "TEX_cathedral_wall": [
-     114,
+     113,
      128,
      128
     ]
    },
-   "quad": 877,
-   "tri": 929,
-   "verts": 2143,
+   "quad": 1293,
+   "tri": 895,
+   "verts": 2855,
    "zero_area": 0
   },
   "baguio-city-hall": {
    "doubles": 39,
-   "faces": 640,
+   "faces": 2334,
    "flipped": 0,
    "loose": 0,
-   "ngon": 5,
+   "ngon": 125,
    "nonmanifold": 0,
-   "objects": 37,
+   "objects": 229,
    "px_per_m": {
     "TEX_cityhall_roof": [
      128,
@@ -88,11 +88,16 @@
      71,
      71,
      71
+    ],
+    "TEX_flag_sign": [
+     46,
+     47,
+     47
     ]
    },
-   "quad": 173,
-   "tri": 462,
-   "verts": 631,
+   "quad": 1673,
+   "tri": 536,
+   "verts": 3130,
    "zero_area": 0
   },
   "baguio-museum": {
@@ -246,13 +251,13 @@
    "zero_area": 0
   },
   "burnham-park": {
-   "doubles": 468,
-   "faces": 6258,
+   "doubles": 117,
+   "faces": 23688,
    "flipped": 0,
    "loose": 0,
-   "ngon": 115,
+   "ngon": 212,
    "nonmanifold": 0,
-   "objects": 213,
+   "objects": 426,
    "px_per_m": {
     "TEX_burnham_pavilion_roof": [
      128,
@@ -261,15 +266,10 @@
     ],
     "TEX_burnham_rim": [
      108,
-     110,
-     128
+     109,
+     114
     ],
     "TEX_burnham_roof_1": [
-     128,
-     128,
-     128
-    ],
-    "TEX_burnham_stall_roof": [
      128,
      128,
      128
@@ -278,16 +278,11 @@
      128,
      128,
      128
-    ],
-    "colormap": [
-     0,
-     0,
-     0
     ]
    },
-   "quad": 1237,
-   "tri": 4906,
-   "verts": 6186,
+   "quad": 5228,
+   "tri": 18248,
+   "verts": 31516,
    "zero_area": 0
   },
   "burnham-park-east": {
@@ -1442,27 +1437,22 @@
   },
   "lions-head-kennon-road": {
    "doubles": 0,
-   "faces": 782,
+   "faces": 3852,
    "flipped": 0,
    "loose": 0,
-   "ngon": 20,
+   "ngon": 54,
    "nonmanifold": 0,
-   "objects": 26,
+   "objects": 30,
    "px_per_m": {
-    "TEX_lion_mane": [
-     69,
-     79,
-     85
-    ],
     "TEX_lion_plinth": [
      128,
      128,
      128
     ]
    },
-   "quad": 84,
-   "tri": 678,
-   "verts": 600,
+   "quad": 3266,
+   "tri": 532,
+   "verts": 3931,
    "zero_area": 0
   },
   "lourdes-grotto": {
@@ -1526,13 +1516,13 @@
    "zero_area": 0
   },
   "mines-view-park": {
-   "doubles": 782,
-   "faces": 2814,
+   "doubles": 65,
+   "faces": 3377,
    "flipped": 0,
    "loose": 0,
-   "ngon": 4,
+   "ngon": 58,
    "nonmanifold": 0,
-   "objects": 271,
+   "objects": 433,
    "px_per_m": {
     "TEX_mines_curb": [
      128,
@@ -1540,34 +1530,39 @@
      128
     ],
     "TEX_mines_paving": [
-     80,
+     79,
      85,
      85
     ],
     "TEX_mines_rock": [
-     36,
-     40,
-     43
+     39,
+     50,
+     59
     ]
    },
-   "quad": 1674,
-   "tri": 1136,
-   "verts": 3744,
+   "quad": 2489,
+   "tri": 830,
+   "verts": 4875,
    "zero_area": 0
   },
   "philippine-military-academy": {
    "doubles": 0,
-   "faces": 3360,
+   "faces": 3337,
    "flipped": 0,
    "loose": 0,
-   "ngon": 14,
+   "ngon": 129,
    "nonmanifold": 0,
-   "objects": 113,
+   "objects": 91,
    "px_per_m": {
     "TEX_pma_field": [
      25,
      25,
      26
+    ],
+    "TEX_pma_flag_sign": [
+     28,
+     28,
+     34
     ],
     "TEX_pma_grey": [
      128,
@@ -1575,9 +1570,9 @@
      128
     ]
    },
-   "quad": 648,
+   "quad": 510,
    "tri": 2698,
-   "verts": 2537,
+   "verts": 2813,
    "zero_area": 0
   },
   "session-road": {
@@ -1867,13 +1862,18 @@
   },
   "the-mansion": {
    "doubles": 0,
-   "faces": 1777,
+   "faces": 3445,
    "flipped": 0,
    "loose": 0,
-   "ngon": 18,
+   "ngon": 191,
    "nonmanifold": 0,
-   "objects": 173,
+   "objects": 335,
    "px_per_m": {
+    "TEX_flag_sign": [
+     52,
+     53,
+     53
+    ],
     "TEX_mansion_pier": [
      128,
      128,
@@ -1885,14 +1885,14 @@
      128
     ],
     "TEX_mansion_wall": [
-     128,
+     108,
      128,
      128
     ]
    },
-   "quad": 939,
-   "tri": 820,
-   "verts": 1898,
+   "quad": 2368,
+   "tri": 886,
+   "verts": 4438,
    "zero_area": 0
   },
   "wright-park": {
@@ -1922,16 +1922,16 @@
   }
  },
  "total": {
-  "doubles": 62024,
-  "faces": 175038,
+  "doubles": 60956,
+  "faces": 199894,
   "flipped": 0,
   "loose": 0,
-  "ngon": 2414,
+  "ngon": 3079,
   "nonmanifold": 0,
-  "objects": 4963,
-  "quad": 105355,
-  "tri": 67269,
-  "verts": 266458,
+  "objects": 5702,
+  "quad": 116550,
+  "tri": 80265,
+  "verts": 302277,
   "zero_area": 0
  }
 }

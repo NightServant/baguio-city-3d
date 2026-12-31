@@ -258,7 +258,6 @@ for px, py in spots:
     if abs(px - x_at(py)) < 6.0 and py > LY or inside(house, px, py) or math.hypot(px - GX, py - GY) < 8:
         continue
     z = lm.rel_ground(fp, [(px, py)], low=True)[0] - 0.3
-    lowest = min(lowest, z)
     lm.place(coll, f"tree_{trees:02d}", PINES[trees], px, py, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     trees += 1
 

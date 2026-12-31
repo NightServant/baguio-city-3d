@@ -136,7 +136,6 @@ C.gable_wall("porch_gable", a0 - 3.1, a0 - 2.95, -3.2, 3.2, zc + 3.4, zc + 3.4 +
 
 for n, (tx, ty) in enumerate((g(-8, 6), g(10, -2), g(-4, -12), g(18, 30), g(30, 26), g(28, 44), g(-14, 14), (14.0, 8.0))):
     z = lm.rel_ground(fp, [(tx, ty)], low=True)[0] - 0.3
-    lowest = min(lowest, z)
     lm.place(coll, f"tree_{n}", TREES[n], tx, ty, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
 
 hx, hy = plaza[1]

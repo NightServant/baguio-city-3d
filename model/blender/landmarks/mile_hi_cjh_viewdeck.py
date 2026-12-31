@@ -105,7 +105,6 @@ n = 0
 for x, y in ((-30.0, 60.0), (-40.0, 10.0), (-45.0, -30.0), (-30.0, -70.0), (10.0, -85.0), (50.0, -70.0), (30.0, 100.0), (-10.0, 95.0), (45.0, 40.0)):
     x, y = x + rng.uniform(-4, 4), y + rng.uniform(-4, 4)
     z = lm.rel_ground(fp, [(x, y)], low=True)[0] - 0.3
-    zl = min(zl, z)
     lm.place(coll, f"tree_{n}", PINES[n], x, y, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
     n += 1
 

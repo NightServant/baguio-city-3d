@@ -287,7 +287,6 @@ for gx in np.arange(-60, 70, 12.0):
         if not inside_park(px, py) or near_path(px, py, 6.0) or math.hypot(px - cx, py - cy) < 16:
             continue
         z = zlow([(px, py)]) - 0.3
-        lowest = min(lowest, z)
         lm.place(coll, f"tree_{trees:02d}", PINES[trees], px, py, z, rng.uniform(0, 360), rng.uniform(0.85, 1.15))
         trees += 1
 
