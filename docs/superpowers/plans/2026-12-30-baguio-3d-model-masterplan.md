@@ -32,7 +32,7 @@ Measured 2026-12-30 on `9fb5ae6`, read-only. The source is in the last column.
 | 478 of 482 materials are double-sided | twice the surface to shade, and trouble for shadows | same |
 | 3D runtime is almost full | 174.7 of 180 KiB (178,859 bytes gzipped, 696,640 decoded) | `gzip -9` on the 2026-12-30 production build |
 | Phones no longer draw it | the Realme 10 4G dropped frames, so phones moved to a flat map on 2026-12-30 | owner; `lib/map/flat.ts` |
-| Laptop and tablet speed is unproven | no reading on record | Phase 0 takes one |
+| Laptop speed is measured, tablet speed is not | 60 fps while dragging at the default view, Session Road and the cathedral (Apple M4, 2026-12-31); no tablet or older laptop was at hand | `model/scripts/frame_time.mjs` |
 
 What the screenshots show, in order of how much they hurt:
 
@@ -79,7 +79,7 @@ Each phase ends in something that can ship. The biggest visible gains for the le
 
 | Phase | Plan file | Size | Status |
 |---|---|---|---|
-| 0 | [Baseline](2026-12-30-baguio-3d-model-phase-0-baseline.md) | small | not started |
+| 0 | [Baseline](2026-12-30-baguio-3d-model-phase-0-baseline.md) | small | done 2026-12-31 |
 | 1 | [Light and air](2026-12-30-baguio-3d-model-phase-1-light-and-air.md) | small | not started |
 | 2 | [Clean meshes](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md) | medium | not started |
 | 3 | [One scene, detail levels, shadows](2026-12-30-baguio-3d-model-phase-3-one-scene.md) | large | not started |
@@ -250,7 +250,7 @@ Every C6 budget stays as it is. This plan adds targets for street views, which h
 | Default view | 19 calls, 117,660 triangles | ≤ 100 calls, ≤ 500,000 (C6) | same |
 | 3D runtime | 174.7 KiB | ≤ 180 KiB (C6) | same |
 | Session download | 8.79 MB for a cathedral visit | ≤ 10 MiB (C6) | same |
-| Frame rate | unmeasured | 60 fps on a laptop | ≥ 30 fps |
+| Frame rate | 60 fps (Apple M4), tablets unmeasured | 60 fps on a laptop | ≥ 30 fps |
 
 The street targets are ESTIMATES until Phase 0's speed reading. Phones draw none of this.
 
@@ -352,6 +352,6 @@ E2E_BASE_URL=http://localhost:3100 npx playwright test --project=mobile --output
 
 **Committing**
 - Branch `feat/3d-model`. Stage exact paths, and look at `git status --short` first.
-- `main` is live: a push there deploys. The branch's own Vercel preview always fails for want of `DATABASE_URL`, so check the production deployment instead.
+- `main` is live: a push there deploys. `vercel.json` turns off previews of `feat/3d-model`, so a push to the branch builds nothing; check the production deployment.
 - No secrets, and no personal email address, in any file, commit or request.
 - The ledger is `2026-09-24-ledger.md`.

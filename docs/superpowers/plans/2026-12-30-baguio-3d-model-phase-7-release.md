@@ -66,7 +66,7 @@ Earlier phases may go live on their own, each on the owner's word. This phase is
 
 - [ ] **Step 1:** Ask the owner to approve the migration. Check that the Supabase project is healthy, then `supabase db push --linked`. Compare three `mesh_url` rows with `index.json`.
 - [ ] **Step 2:** Ask the owner to approve the merge. Fast-forward `main` and push.
-- [ ] **Step 3:** Wait for the **production** deployment of `main`. The branch's own preview build fails every time, because previews have no `DATABASE_URL`; that one is not the site.
+- [ ] **Step 3:** Wait for the **production** deployment of `main`. `vercel.json` turns off previews of `feat/3d-model`, so it is the only build.
 - [ ] **Step 4:** On the live site, run together: `E2E_BASE_URL=https://baguio-city-3d.vercel.app npx playwright test flat-map.mobile --project=mobile`, and a 1280 × 800 visit to `/map` that expects model files, no page errors and no failed requests.
 - [ ] **Step 5:** If something is wrong, promote the previous deployment in Vercel first, and look for the cause afterwards. Old model files stay in the repository's history and in that deployment, so it works on its own.
 - [ ] **Step 6:** Look at Vercel's runtime errors the next day.
