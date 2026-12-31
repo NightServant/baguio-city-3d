@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 test("the hero says what the site is and shows the real map", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("Baguio City, mapped in 3D.");
-  await expect(page.locator('img[src*="hero-map"]')).toBeVisible();
+  // an address with the picture's own hash: with a fixed one, the image cache went on showing the old still (2026-12-31)
+  await expect(page.locator("img[src*='media%2Fhero-map.']")).toBeVisible();
   await expect(page.getByText(/Free, no account\./)).toBeVisible();
 });
 

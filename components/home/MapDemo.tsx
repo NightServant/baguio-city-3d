@@ -11,6 +11,7 @@ import { flatMapOptions, useFlatMap } from "@/lib/map/flat";
 import { BASEMAP_STYLE, applyTerrain, applySky } from "@/lib/map/sources";
 import { Text3D } from "@/components/site/Text3D";
 import { cn } from "@/lib/utils";
+import demoMap from "@/public/home/demo-map.jpg";
 
 export interface DemoTarget {
   slug: string;
@@ -179,11 +180,11 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
           <div ref={canvasRef} className="h-full w-full" />
         </div>
         <Image
-          src="/home/demo-map.jpg"
+          src={demoMap}
           alt={
             shown === "live"
               ? ""
-              : "Still of the map of Baguio, with the terrain shaded"
+              : "Still of the map: Baguio on its hills, from the air"
           }
           fill
           sizes="(min-width: 1024px) 56vw, 100vw"
@@ -209,7 +210,7 @@ export function MapDemo({ target }: { target: DemoTarget | null }) {
           )}
         </p>
         <span className="text-xs text-muted-foreground">
-          Map data © OpenStreetMap contributors, OpenFreeMap. Terrain: Mapzen / Tilezen, AWS Open Data
+          Imagery © Esri, Maxar, Earthstar Geographics. Map data © OpenStreetMap contributors, OpenFreeMap. Terrain: Mapzen / Tilezen, AWS Open Data
         </span>
       </figcaption>
     </figure>

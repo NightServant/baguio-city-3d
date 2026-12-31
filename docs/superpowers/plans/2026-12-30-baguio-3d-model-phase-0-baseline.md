@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** nothing. **Next:** [Phase 1](2026-12-30-baguio-3d-model-phase-1-light-and-air.md).
+**Status:** done 2026-12-31. **Needs:** nothing. **Next:** [Phase 1](2026-12-30-baguio-3d-model-phase-1-light-and-air.md).
 
 **Goal:** know how fast and how heavy the 3D map is today, and stand it on MapLibre 6, so every later phase can be compared with a number.
 

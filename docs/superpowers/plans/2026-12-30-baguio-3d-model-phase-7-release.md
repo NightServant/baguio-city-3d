@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** Phases [0](2026-12-30-baguio-3d-model-phase-0-baseline.md) to [6](2026-12-30-baguio-3d-model-phase-6-motion.md), or whichever of them the owner decides to ship.
+**Status:** Tasks 1 to 3 done 2026-12-31. Two differences: the review was done by hand, not with `/code-review`, and the phone wording of "A flat map hides the hills" is still to be checked with the owner. Task 4 waits for the owner: the migration, the merge and the push. **Needs:** Phases [0](2026-12-30-baguio-3d-model-phase-0-baseline.md) to [6](2026-12-30-baguio-3d-model-phase-6-motion.md), or whichever of them the owner decides to ship.
 
 **Goal:** put the improved model live, with proof that it is as fast and as honest as the plan promised.
 

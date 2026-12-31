@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md). Water and flags also need [Phase 4](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md)'s lake grid and City Hall flagpole. **Next:** [Phase 7](2026-12-30-baguio-3d-model-phase-7-release.md).
+**Status:** done 2026-12-31. **Needs:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md). Water and flags also need [Phase 4](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md)'s lake grid and City Hall flagpole. **Next:** [Phase 7](2026-12-30-baguio-3d-model-phase-7-release.md).
 
 **Goal:** trees sway, the lake ripples and flags move, up close and only while someone is looking.
 

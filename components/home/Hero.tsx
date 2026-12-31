@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Text3D } from "@/components/site/Text3D";
 import { ScrollReveal } from "@/components/site/Motion";
+import heroMap from "@/public/home/hero-map.jpg";
 
 export function Hero({ destinations, venues }: { destinations: number; venues: number }) {
   return (
@@ -24,19 +25,17 @@ export function Hero({ destinations, venues }: { destinations: number; venues: n
         <div className="min-w-0">
           <div className="weave-edge border-y border-r border-border">
             <Image
-              src="/home/hero-map.jpg"
+              src={heroMap}
               alt=""
-              width={1600}
-              height={943}
               preload
               sizes="(min-width: 1024px) 58vw, 100vw"
               className="h-auto w-full"
             />
           </div>
-          {/* R-T23b: the poster is a still of OSM/OpenFreeMap/terrain data, so it
-              carries the same credit MapDemo's caption uses. */}
+          {/* R-T23b: the poster is a still of the map, so it carries the same credit
+              MapDemo's caption uses. */}
           <p className="mt-2 text-xs text-muted-foreground">
-            Map data © OpenStreetMap contributors, OpenFreeMap. Terrain: Mapzen / Tilezen, AWS Open Data.
+            Imagery © Esri, Maxar, Earthstar Geographics. Map data © OpenStreetMap contributors, OpenFreeMap. Terrain: Mapzen / Tilezen, AWS Open Data.
           </p>
         </div>
       </div>

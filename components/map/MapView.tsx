@@ -18,6 +18,7 @@ import { MapLayers } from "./MapLayers";
 import { applyEarthBasemap, blankMissingIcons } from "./basemapTheme";
 import { BASEMAP_STYLE, TERRAIN_EXAGGERATION, applyTerrain, applySky } from "@/lib/map/sources";
 import { flatMapOptions, useFlatMap } from "@/lib/map/flat";
+import demoMap from "@/public/home/demo-map.jpg";
 
 /** Expand [minLng,minLat,maxLng,maxLat] outward so panning has a little slack. */
 function expandBounds(
@@ -278,8 +279,8 @@ function MapFallback() {
   return (
     <div className="absolute inset-0">
       <Image
-        src="/home/demo-map.jpg"
-        alt="Still of the map of Baguio, with the terrain shaded"
+        src={demoMap}
+        alt="Still of the map: Baguio on its hills, from the air"
         fill
         sizes="100vw"
         className="object-cover"
@@ -302,7 +303,7 @@ function MapFallback() {
             ))}
           </ul>
           <p className="mt-4 text-xs text-muted-foreground">
-            Map data © OpenStreetMap contributors, OpenFreeMap. Terrain: Mapzen / Tilezen, AWS Open Data
+            Imagery © Esri, Maxar, Earthstar Geographics. Map data © OpenStreetMap contributors, OpenFreeMap. Terrain: Mapzen / Tilezen, AWS Open Data
           </p>
         </div>
       </div>

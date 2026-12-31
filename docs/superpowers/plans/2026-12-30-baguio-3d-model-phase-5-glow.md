@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** not started. **Needs:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md). **Next:** [Phase 7](2026-12-30-baguio-3d-model-phase-7-release.md), once Phases 4 and 6 are done too.
+**Status:** done 2026-12-31. **Needs:** [Phase 3](2026-12-30-baguio-3d-model-phase-3-one-scene.md). **Next:** [Phase 7](2026-12-30-baguio-3d-model-phase-7-release.md), once Phases 4 and 6 are done too.
 
 **Goal:** make the night map look like a city at night: lit windows and street lamps, with a soft glow round them and nowhere else.
 

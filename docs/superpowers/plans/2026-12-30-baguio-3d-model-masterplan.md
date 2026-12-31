@@ -1,6 +1,6 @@
 # Baguio 3D Model Improvement: Masterplan
 
-> **Status: approved by the owner on 2026-12-30. No phase has started.** Each phase has its own plan file, listed in section 4. Work runs inline, with no subagents (owner rule, 2026-10-05).
+> **Status: approved by the owner on 2026-12-30. Phases 0 to 6 are done (2026-12-31); going live, Phase 7, waits for the owner.** Each phase has its own plan file, listed in section 4. Work runs inline, with no subagents (owner rule, 2026-10-05).
 
 **Goal:** make the 3D city look closer to Google Earth (the owner's direction, 2026-10-07): grounded, lit by a believable sun, with depth, richer surfaces and living details, while staying smooth on an ordinary laptop or tablet.
 
@@ -73,6 +73,21 @@ Three kinds of device follow: phones (2D, no model), **light** (tablets and weak
 | 9 | Vertex displacement | none | Wind in trees, ripples on Burnham Lake, flags, a lift on the opened landmark | 6 |
 | 10 | LOD variants | near and far for massing and trees; one level for roads and landmarks | High, medium and low for landmarks, near and far for roads, swapped by size on screen | 3 |
 
+**What became of each (2026-12-31):**
+
+| # | Request | Outcome |
+|---|---|---|
+| 1 | Quad topology | Done where it shows: the six hero landmarks are built from clean quads, and the audit fails the build on loose or broken faces |
+| 2 | Modifier stacks | Done: bevel and weighted normals on the heroes. Subdivision was not needed, as the lion and the trees are built smooth |
+| 3 | Modular parts | Done: eight shared parts on ordinary houses, not eleven |
+| 4 | Mesh cleanup | Done for every landmark |
+| 5 | UVs and texel density | Done: one sharpness for the whole city, checked by the audit |
+| 6 | Procedural shaders | Changed: weathered walls, patched asphalt and moss. No bump, roof rust or damp band: the first can't be seen from the map's distance, roofs show the photograph, and shadows already darken the foot of walls |
+| 7 | Three-point light and fog | Done: the photograph's own sun, sky and rim, and haze on the models |
+| 8 | Post-processing | Done: ACES and a selective night glow. Chromatic aberration dropped by the owner |
+| 9 | Vertex displacement | Done: wind, ripples, flags, and a lift on the opened landmark |
+| 10 | LOD variants | Changed: trees, houses and roads have them. Landmarks have one level, because the street limits hold without more |
+
 ## 4. Phases
 
 Each phase ends in something that can ship. The biggest visible gains for the least work come first. The plan files hold the tasks, tests and exact values; where one differs from the summary below, the plan file is right.
@@ -83,10 +98,10 @@ Each phase ends in something that can ship. The biggest visible gains for the le
 | 1 | [Light and air](2026-12-30-baguio-3d-model-phase-1-light-and-air.md) | small | done 2026-12-31 |
 | 2 | [Clean meshes](2026-12-30-baguio-3d-model-phase-2-clean-meshes.md) | medium | done 2026-12-31 |
 | 3 | [One scene, detail levels, shadows](2026-12-30-baguio-3d-model-phase-3-one-scene.md) | large | done 2026-12-31 |
-| 4 | [Surfaces, parts kit, heroes](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md) | large | paused 2026-12-31: surfaces, kit and five of six heroes done |
-| 5 | [Night glow](2026-12-30-baguio-3d-model-phase-5-glow.md) | medium | not started |
-| 6 | [Motion](2026-12-30-baguio-3d-model-phase-6-motion.md) | medium | not started |
-| 7 | [Release](2026-12-30-baguio-3d-model-phase-7-release.md) | small | not started |
+| 4 | [Surfaces, parts kit, heroes](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md) | large | done 2026-12-31 |
+| 5 | [Night glow](2026-12-30-baguio-3d-model-phase-5-glow.md) | medium | done 2026-12-31 |
+| 6 | [Motion](2026-12-30-baguio-3d-model-phase-6-motion.md) | medium | done 2026-12-31 |
+| 7 | [Release](2026-12-30-baguio-3d-model-phase-7-release.md) | small | measured and reviewed 2026-12-31; going live waits for the owner |
 
 ```
 0 Baseline ─> 1 Light and air ─> 2 Clean meshes ─> 3 One scene, LOD, shadows ─┬─> 4 Surfaces, kit, heroes ─┐

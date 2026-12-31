@@ -87,3 +87,44 @@ The owner asked on 2026-12-31 for phases 0 to 7 without stops, so these were dec
 - Task 8: foliage toned a little warmer, by eye against the reference photos (ESTIMATE); blossoms are single flowers among leaves, their colours only 6 to 12% less saturated (pink slightly more), not the plan's third — spread out like this they no longer shout — cost if wrong: colour numbers, build_flora.py --looks.
 - Task 8: the weeping bottlebrush is a new species (the lake's trees in the 2026 photos) and flora.py's preview render is gone — captures from the app show more — cost if wrong: none seen.
 - Task 8: trees stand still; wind belongs to Phase 6's motion module — cost if wrong: none.
+
+## Phase 5
+
+- Task 1: landmarks' windows are found by six known glass colours, not only rgb(40, 48, 58) in a _gloss material, plus three pictured walls (City Hall, Good Shepherd, Camp John Hay) — the heroes use their own dark tones and materials were merged in Phase 3 — cost if wrong: one list in landmarkPaint.ts; a landmark missing from it stays dark.
+- Task 1: far off, each house takes its own share of the average instead of one average for all — one average made the whole city the same dull tone — cost if wrong: one factor.
+- Task 1: shops at street level are lit at 80%, not 45% like the rooms above — ESTIMATE, Session Road's shops are open in the evening — cost if wrong: one number.
+- Task 2: the lamps' pools of light, and a point of light at each head that never gets smaller than about 5 pixels across, are one extra draw call — the positions are read off the road tiles' own lamp colour, so no new data, and a lamp head alone is under a pixel at most views — cost if wrong: lamps.ts removed.
+- Task 2: one lens of each traffic signal shines (red, green, now and then amber), not all three; the choice doesn't change with time — cost if wrong: one line.
+- Task 3: the alpha mark works through antialiasing, so lit parts aren't drawn twice. It is made only when a glow will read it — on light the marks made windows show through to the page (caught by the test).
+- Task 3: halos at a quarter and an eighth size, added as light over light so they never burn out — cost if wrong: strengths in glow.ts.
+- Task 3: no ?glow=off switch; the test takes the glow off the layer object itself — nothing to remove later.
+
+## Phase 6
+
+- Task 1: `amplitude` takes the milliseconds into coming to rest, with no null; the clock slows with the strength — one caller, and trees slow down instead of only shrinking — cost if wrong: none.
+- Task 1: motion.spec.ts runs on the real GPU on macOS — the test browser's software drawing makes 2 frames a second on full, so nothing could be counted — cost if wrong: on another system the 60-frame floor fails and says so.
+- Task 2: leaves sway by the leaf cards' own shader (leaves.ts, wind.ts), not floraMaterial — Task 8 of Phase 4 replaced it — cost if wrong: none.
+- Task 3: boats don't rise with the water — 3 cm is under half a pixel at the closest zoom — cost if wrong: a few shader lines.
+- Task 3: the academy's 23 small flags become cloth too, one mesh of 6 x 2 squares each and one picture of five colours, by the same helper as the national flag — the masterplan names the academy, and it needs no second shader — cost if wrong: one landmark rebuild.
+- Task 3: a flag's cloth moves one way, across itself, not along each corner's own direction — its corners carry a direction per side, and along those it would tear — cost if wrong: none seen.
+- Task 4: the lift starts when the camera has arrived, not at the click — at the click the landmark is mostly off screen and still loading — cost if wrong: one condition in stand().
+- Task 4: the lift draws at the screen's own rate, not at 30 a second — it lasts 600 ms — cost if wrong: none.
+- Task 4: an opened landmark gets 25% more light and a bright edge instead of rim light 0.35 to 1.2 — that changed 94 pixels of the cathedral's view, this 8,393 — cost if wrong: two numbers in landmarkPaint.ts.
+- Task 4: the opened landmark is picked out by its box, not by its materials — landmarks share materials since Phase 3 — cost if wrong: a neighbour standing inside the box brightens with it.
+- Task 1: each frame has a due time, a thirtieth of a second after the last one's, instead of a fixed pause after drawing — the pause gave 20 a second on a 60 Hz screen and 34 without one — cost if wrong: one line in motion.ts.
+- Task 1: the browser test counts frames after the map's own glide has ended (30 a second is the motion's limit, not the glide's) and allows 155 in 5 seconds instead of the plan's 160 — cost if wrong: none.
+
+## Phase 7
+
+- Task 1: the reference views are taken with "reduce motion" on, so that two runs can be compared — cost if wrong: none.
+- Task 2: the review was done by the author, without a second reader — the owner's rule is no subagents — cost if wrong: a fault a fresh pair of eyes would have seen; `/code-review` can still be run before the merge.
+- Task 2: the depth check no longer counts trees in 18 landmark scripts, because trees are drawn with the city's now — cost if wrong: none, all 25 files came out identical.
+- Task 3: the homepage's stills now show the satellite photograph, so Esri is credited beside them, as its rules for static maps ask — cost if wrong: two pictures and a line of text.
+
+## Known and left
+
+- Light quality over Session Road at zoom 15.35: 129 calls and 331,259 triangles (limits 120 and 300,000), between two tested views.
+- Ordinary houses' painted windows are slightly ragged at zoom 20.6.
+- At a very low, close view on a steep slope beside a big building (John Hay hotels, zoom 19.3, pitch 70) the ground fills the lower half of the screen in streaks. The live site does the same.
+- The stairs at Mines View keep sharp edges, and the lake's railing runs unbroken past the dock.
+- If the trees' or the small parts' file fails to load once, they stay away until the page is loaded again, as the model indexes always have.
