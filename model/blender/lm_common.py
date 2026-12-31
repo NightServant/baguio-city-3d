@@ -178,7 +178,9 @@ def finish_all(coll, bevel=0.15):
     """finish() for every solid of a hero but its ground, its foundation, its trees and other shared shapes. One step per edge: with
     Weighted Normal it shades as round as two, for half the bytes (cathedral: 73 KB of geometry with two, over C6's 60)."""
     for ob in coll.all_objects:
-        if ob.type == "MESH" and ob.data.users == 1 and ob.data.polygons and "foundation" not in ob.name and not any(m and GROUND.match(m.name) for m in ob.data.materials):
+        if ob.type != "MESH" or ob.data.users > 1 or not ob.data.polygons or "foundation" in ob.name or ob.data.polygons[0].use_smooth:
+            continue                                  # smooth already: a sculpted part
+        if not any(m and GROUND.match(m.name) for m in ob.data.materials):
             finish(ob, bevel, segments=1)
 
 
@@ -462,6 +464,16 @@ class Shapes:
     def cone(self, name, ac, wc, r, z0, z1, mat, seg=8):
         ring = [(ac + r * math.cos(2 * math.pi * i / seg), wc + r * math.sin(2 * math.pi * i / seg), z0) for i in range(seg)]
         return self.mesh(name, ring + [(ac, wc, z1)], [tuple(range(seg))] + [(i, (i + 1) % seg, seg) for i in range(seg)], mat)
+
+    def ball(self, name, c, r, mat, seg=12, rows=7):
+        """A smooth ball at (a, w, z)."""
+        verts = [(c[0], c[1], c[2] - r)] + [(c[0] + r * math.sin(e) * math.cos(t), c[1] + r * math.sin(e) * math.sin(t), c[2] - r * math.cos(e))
+                 for e in (math.pi * i / rows for i in range(1, rows)) for t in (2 * math.pi * k / seg for k in range(seg))] + [(c[0], c[1], c[2] + r)]
+        at = lambda i, k: 1 + i * seg + k % seg
+        faces = [(0, at(0, k), at(0, k + 1)) for k in range(seg)] + [(len(verts) - 1, at(rows - 2, k), at(rows - 2, k + 1)) for k in range(seg)]
+        ob = self.mesh(name, verts, faces + [(at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)) for i in range(rows - 2) for k in range(seg)], mat)
+        ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+        return ob
 
     def disc(self, name, axis, at, c1, c2, r, depth, mat, seg=16):
         """Thin cylinder on a wall: axis 'a' (wall faces along a, centre w=c1, z=c2) or 'w' (centre a=c1, z=c2)."""

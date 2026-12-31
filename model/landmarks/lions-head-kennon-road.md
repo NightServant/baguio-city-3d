@@ -39,3 +39,10 @@ Render: `model/data/renders/landmarks/lions-head-kennon-road-front.png`, on the 
 The first pass put the paw on the lion's right; S3 has it on the lion's left.
 
 Simplified: a carved-in-the-round head is approximated by blocks. It reads at map range as S3's lion, but not up close.
+
+## Hero pass (2026-12-31)
+6,188 triangles, 40,508 bytes packed; ships normals. The blocks are gone: the head is one sculpted form, ellipsoids blended together and covered by a grid of four-sided faces, about 0.25 m apart on the face and wider at the back.
+- **From S3:** the mane's combed locks and rounded ears, the brow, the sunken eyes, the two-part tan muzzle under a dark nose, the open mouth with four fangs, the wide chin, and **two** brown paws with white claws at the lion's left (the first pass had one, in gold).
+- Colours come from the corners of the faces and are darker in hollows, because the app casts no shadow on a model.
+- Every proportion but the 12 m height is an ESTIMATE by eye from S3's one photo. The back isn't in S3.
+- The paint shop's advertising board in S3 is left out.

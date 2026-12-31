@@ -3828,6 +3828,7 @@
   },
   "burnham-park": {
     "tier": 1,
+    "hero": true,
     "scope": "Burnham Park around the lake: the lake, its rim, boats, stalls and pavilion, and the lawns, gardens, walks, bike and kart tracks, kiosks and trees from the lake north to Igorot Garden.",
     "osm_ids": [
       "way/330642136",
@@ -6176,6 +6177,7 @@
   },
   "lions-head-kennon-road": {
     "tier": 2,
+    "hero": true,
     "scope": "The Lion's Head sculpture and its plinth by Kennon Road: gold mane, brown face, eyes, muzzle, fanged mouth and clawed paw.",
     "osm_ids": [
       "way/109582851"
@@ -7258,6 +7260,7 @@
   },
   "mines-view-park": {
     "tier": 1,
+    "hero": true,
     "scope": "The observation deck on the cliff edge: stone paving on a rock base, log railings, the timber tepee with its red slat canopy and eagle, the rock face, the stepped walkway and pines.",
     "osm_ids": [
       "way/109351462"
