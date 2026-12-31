@@ -9,11 +9,17 @@ test("the hero's action is above the fold on a phone", async ({ page }) => {
   expect(box && box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
+// Phones get a flat map themselves (owner, 2026-12-31).
+test("a phone isn't told that a flat map hides the hills", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("The climbs are real.")).toBeVisible();
+  expect(await page.locator("main").innerText()).not.toMatch(/flat map hides/i);
+});
+
 test("the wireframe fits its box on a retina phone", async ({ page }) => {
   await page.goto("/");
-  const heading = page.getByRole("heading", { name: "A flat map hides the hills." });
-  await heading.scrollIntoViewIfNeeded();
-  const problem = page.locator("section", { has: heading });
+  const problem = page.locator("section", { hasText: "The climbs are real." });
+  await problem.scrollIntoViewIfNeeded();
   const canvas = problem.locator("canvas");
   await expect(canvas).toBeAttached();
   // Let the heightmap fetch resolve and the renderer size itself.

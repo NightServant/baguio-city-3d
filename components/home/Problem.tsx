@@ -17,11 +17,12 @@ export function Problem({
   return (
     <section className="border-b border-border">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        <h2 className="max-w-[18ch] font-display text-4xl leading-[1.02] text-balance sm:text-5xl">
+        {/* A phone's own map is flat (owner, 2026-12-31) */}
+        <h2 className="max-w-[18ch] font-display text-4xl leading-[1.02] text-balance sm:text-5xl phone:hidden">
           A flat map hides the hills.
         </h2>
 
-        <figure className="mt-8">
+        <figure className="mt-8 phone:mt-0">
           {/* The edges fade so the grid reads as a landscape, not a box. */}
           <LazyTerrain className="h-[280px] w-full [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)] sm:h-[440px]" />
           <figcaption className="mt-3 max-w-[60ch] text-sm text-muted-foreground">
@@ -53,7 +54,7 @@ export function Problem({
           <p className="leading-7 text-muted-foreground">
             <span className="font-medium text-foreground">The climbs are real.</span> {relief.lowest.name} sits{" "}
             {m(relief.spanM)} below {relief.highest.name}. Between ridges the road switches back and the
-            shortcut is a stairway, and a flat map hides the climb.
+            shortcut is a stairway<span className="phone:hidden">, and a flat map hides the climb</span>.
           </p>
           <p className="leading-7 text-muted-foreground">
             <span className="font-medium text-foreground">The cheapest ride takes local knowledge.</span>{" "}
