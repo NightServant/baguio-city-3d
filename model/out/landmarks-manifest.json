@@ -616,13 +616,13 @@
       "slug": "lions-head-kennon-road",
       "lng": 120.606002,
       "lat": 16.367607,
-      "url": "/models/landmarks/lions-head-kennon-road.e2683b19.glb",
+      "url": "/models/landmarks/lions-head-kennon-road.a4aa0f26.glb",
       "rotationDeg": 0,
       "altitudeM": 0,
-      "triangles": 6188,
-      "bytes": 40508,
-      "geometryBytes": 39642,
-      "sha256": "e2683b194a767f201040d19d530c3123e139c344b8acd0c830904c92808c52a4"
+      "triangles": 7492,
+      "bytes": 47816,
+      "geometryBytes": 46950,
+      "sha256": "a4aa0f2654ff99d45ac15c30c3d10929a55a8f746d7fc143a294142facd1b68a"
     },
     {
       "slug": "lourdes-grotto",

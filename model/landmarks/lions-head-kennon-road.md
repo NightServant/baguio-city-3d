@@ -2,10 +2,10 @@
 
 ## Scope
 The Lion's Head on Kennon Road, a 12 m limestone lion's head facing the road on its stone plinth:
-- the lumpy gold mane;
-- the brown face with its white eyes, the muzzle and nose;
-- the open mouth with white fangs;
-- the forepaw with white claws;
+- the combed orange-brown mane;
+- the paler face with its amber eyes, the muzzle and nose;
+- the open mouth with fangs;
+- the two forelegs, one a side, and the wall under the left one that says WELCOME;
 - trees on the slope behind.
 
 OSM: `way/109582851` ("Lion's Head", `height=12`, `material=limestone`, `start_date=1972`), 110 m². Exclusion ring = that outline grown by 5 m.
@@ -19,6 +19,7 @@ Location: the destination pin (120.606, 16.341) is about 2.9 km south of the scu
   - Limestone. Painted at times white and brown or yellow, and since restored to its traditional gold and black.
 - [S2] OpenStreetMap, Overpass 2026-10-05: `way/109582851`, about 14 × 11 m, `height=12`. Kennon Road runs past its east side, so the lion faces east.
 - [S3] The infobox photo [File:Lion's Head in Kennon Road.jpg](https://commons.wikimedia.org/wiki/File:Lion%27s_Head_in_Kennon_Road.jpg) (2015; licence on its file page), and `s1-enwiki.jpg` in `model/data/refs/lions-head-kennon-road/`. They show a gold mane with combed carving, a darker brown face, white eyes with dark pupils, an open mouth with white fangs, and a forepaw with white claws at the lion's left, on a stone base by the road.
+- [S4] Six photos of November 2026 on Wikimedia Commons (CC BY-SA 4.0; looked at, not copied): [Lion's Head, Baguio City, Nov 2026 (1)](https://commons.wikimedia.org/wiki/File:Lion%27s_Head,_Baguio_City,_Nov_2026_(1).jpg), (2) and (3) from the south, and [Kennon Road along Lion's Head, Baguio City, Nov 2026 (1)](https://commons.wikimedia.org/wiki/File:Kennon_Road_along_Lion%27s_Head,_Baguio_City,_Nov_2026_(1).jpg), (2) and (3); its (1) shows the north side. Read 2026-12-31.
 - [Assets] Kenney Nature Kit (CC0), via `model/scripts/fetch_assets.py`: `tree_default` at 10 m and `tree_pineTallA_detailed` at 15 m.
 
 ## Estimates
@@ -46,3 +47,10 @@ Simplified: a carved-in-the-round head is approximated by blocks. It reads at ma
 - Colours come from the corners of the faces and are darker in hollows, because the app casts no shadow on a model.
 - Every proportion but the 12 m height is an ESTIMATE by eye from S3's one photo. The back isn't in S3.
 - The paint shop's advertising board in S3 is left out.
+
+## Correction (2026-12-31, reported by the owner)
+Both paws were on the lion's left. S3 is taken from the lion's right, so the right paw, lying far forward under the chin, looks as if it were on the other side. S4 shows both sides. 7,492 triangles, 47,816 bytes.
+- **Right foreleg:** low on the stone wall, out past the muzzle.
+- **Left foreleg:** on a dark wall beside the head, its paw raised to the mouth. The wall says WELCOME in yellow towards the road from the city. The Lions emblem on it is left out.
+- **Colours** follow S4, because the lion has been repainted since S3: orange-brown, paler on the face, purple-brown under the jaw, amber eyes.
+- The legs' lengths, the wall's size and the lettering's height are ESTIMATES by eye from S4.
