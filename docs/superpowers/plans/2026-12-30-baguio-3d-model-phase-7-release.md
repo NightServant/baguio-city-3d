@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans, inline. No subagents (owner, 2026-10-05). Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** Tasks 1 to 3 done 2026-12-31. One difference: the review was done by hand, not with `/code-review`. Task 4: the migration was applied 2026-12-31; the merge and the push wait for the owner. **Needs:** Phases [0](2026-12-30-baguio-3d-model-phase-0-baseline.md) to [6](2026-12-30-baguio-3d-model-phase-6-motion.md), or whichever of them the owner decides to ship.
+**Status:** done 2026-12-31, except the look at Vercel's runtime errors a day later. One difference: the review was done by hand, not with `/code-review`. Task 4: the migration, the merge and the push were each done on the owner's word 2026-12-31. **Needs:** Phases [0](2026-12-30-baguio-3d-model-phase-0-baseline.md) to [6](2026-12-30-baguio-3d-model-phase-6-motion.md), or whichever of them the owner decides to ship.
 
 **Goal:** put the improved model live, with proof that it is as fast and as honest as the plan promised.
 

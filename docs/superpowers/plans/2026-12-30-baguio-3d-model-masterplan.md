@@ -1,6 +1,6 @@
 # Baguio 3D Model Improvement: Masterplan
 
-> **Status: approved by the owner on 2026-12-30. Phases 0 to 6 are done (2026-12-31); going live, Phase 7, waits for the owner.** Each phase has its own plan file, listed in section 4. Work runs inline, with no subagents (owner rule, 2026-10-05).
+> **Status: approved by the owner on 2026-12-30. Phases 0 to 7 are done, and live since 2026-12-31.** Each phase has its own plan file, listed in section 4. Work runs inline, with no subagents (owner rule, 2026-10-05).
 
 **Goal:** make the 3D city look closer to Google Earth (the owner's direction, 2026-10-07): grounded, lit by a believable sun, with depth, richer surfaces and living details, while staying smooth on an ordinary laptop or tablet.
 
@@ -101,7 +101,7 @@ Each phase ends in something that can ship. The biggest visible gains for the le
 | 4 | [Surfaces, parts kit, heroes](2026-12-30-baguio-3d-model-phase-4-surfaces-and-heroes.md) | large | done 2026-12-31 |
 | 5 | [Night glow](2026-12-30-baguio-3d-model-phase-5-glow.md) | medium | done 2026-12-31 |
 | 6 | [Motion](2026-12-30-baguio-3d-model-phase-6-motion.md) | medium | done 2026-12-31 |
-| 7 | [Release](2026-12-30-baguio-3d-model-phase-7-release.md) | small | measured and reviewed 2026-12-31; going live waits for the owner |
+| 7 | [Release](2026-12-30-baguio-3d-model-phase-7-release.md) | small | done, live 2026-12-31 |
 
 ```
 0 Baseline ─> 1 Light and air ─> 2 Clean meshes ─> 3 One scene, LOD, shadows ─┬─> 4 Surfaces, kit, heroes ─┐
