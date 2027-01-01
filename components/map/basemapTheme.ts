@@ -10,6 +10,7 @@
 // Two palettes, day and night, chosen from `data-theme` on <html> each time this runs, so MapView can call it again
 // when the visitor toggles the theme.
 import type { Map as MapLibreMap, LayerSpecification } from "maplibre-gl";
+import { mapQuality } from "@/lib/map/quality";
 import { IMAGERY_HD_ID, IMAGERY_HD_MINZOOM, IMAGERY_HD_SOURCE, IMAGERY_ID, IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
 
 interface Palette {
@@ -109,6 +110,16 @@ function writesFor(layer: LayerSpecification, p: Palette): Write[] {
 }
 
 /**
+ * The photograph close up: twice as sharp on full and on the flat map. On light it stays plain, as the sharp one is four
+ * times the tiles: a sixth of a slow processor's time in every frame (measured 2027-01-01, 18.8 to 15.9 ms at a quarter speed).
+ */
+export function choosePhoto(map: MapLibreMap) {
+  const sharp = !map.getTerrain() || mapQuality() === "full";
+  map.setLayoutProperty(IMAGERY_HD_ID, "visibility", sharp ? "visible" : "none");
+  map.setLayerZoomRange(IMAGERY_ID, 0, sharp ? IMAGERY_HD_MINZOOM : 24);
+}
+
+/**
  * Put the imagery under Liberty's labels and set every layer for the view, in the day or night palette. Safe to call
  * on every style load and on every theme change: every write is guarded on the layer existing, and the imagery is
  * added once.
@@ -124,6 +135,7 @@ export function applyEarthBasemap(map: MapLibreMap) {
     map.addLayer({ id: IMAGERY_ID, type: "raster", source: IMAGERY_ID, maxzoom: IMAGERY_HD_MINZOOM, paint }, above);
     map.addLayer({ id: IMAGERY_HD_ID, type: "raster", source: IMAGERY_HD_ID, minzoom: IMAGERY_HD_MINZOOM, paint }, above);
   }
+  choosePhoto(map);
   // MapLibre types each property by name; ours come from a table, so the writes go through a looser signature.
   type SetProperty = (layerId: string, name: string, value: unknown) => void;
   const style = map as unknown as { setLayoutProperty: SetProperty; setPaintProperty: SetProperty };

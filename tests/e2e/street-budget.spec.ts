@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { findMap, lookAt } from "./find-map";
 
 // What one frame may cost on the two heaviest streets (contract C6, 2026-12-31), and at zoom 15, where a tilted view once
-// drew every house to the horizon (837,178 triangles). The plan sets light no limit there.
+// drew every house to the horizon (837,178 triangles).
 const LIMIT = { full: { calls: 200, triangles: 500_000 }, light: { calls: 120, triangles: 300_000 } };
 const VIEWS = {
   "Session Road": [[120.5967, 16.4118], 16.5, 60, 30],
@@ -17,7 +17,6 @@ for (const quality of ["full", "light"] as const)
     await page.locator('[data-map-idle="true"]').waitFor({ timeout: 45_000 });
     await findMap(page);
     for (const [name, [center, zoom, pitch, bearing]] of Object.entries(VIEWS)) {
-      if (name === "zoom 15" && quality === "light") continue;
       await lookAt(page, [...center], zoom, pitch, bearing);
       const info = () => page.evaluate(() => (window as unknown as { __renderInfo?: { calls: number; triangles: number } }).__renderInfo);
       let last = "", same = 0; // the models have arrived when the counts stand still for 3 seconds

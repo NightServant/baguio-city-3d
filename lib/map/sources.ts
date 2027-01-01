@@ -36,6 +36,9 @@ export const DEM_SOURCE = "terrain-dem";
 /** Drawn taller than life so slopes read on screen. The terrain API reports this value. */
 export const TERRAIN_EXAGGERATION = 1.35;
 
+/** Squares along a ground tile's side. */
+export const GROUND_GRID = 64;
+
 export function applyTerrain(m: MapLibreMap, exaggeration = TERRAIN_EXAGGERATION) {
   if (!m.getSource(DEM_SOURCE)) {
     // AWS Open Data Terrain Tiles (Terrarium encoding) — free, keyless.
@@ -54,6 +57,10 @@ export function applyTerrain(m: MapLibreMap, exaggeration = TERRAIN_EXAGGERATION
     });
   }
   m.setTerrain({ source: DEM_SOURCE, exaggeration });
+  // MapLibre draws every ground tile as 128 x 128 squares, over a million triangles in a street view: more than all our
+  // models, and finer than the heights it has. Its own setting isn't public, hence the check (e2e ground-fit watches it).
+  const ground = (m as unknown as { terrain?: { meshSize?: number } }).terrain;
+  if (ground?.meshSize === 128) ground.meshSize = GROUND_GRID;
   applySky(m);
 }
 

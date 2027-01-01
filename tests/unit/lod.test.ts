@@ -22,7 +22,7 @@ describe("detail levels", () => {
   it("leaves out buildings a few pixels tall, sooner on light", () => {
     expect(seesBuildings(0.3, "full")).toBe(false);
     expect(seesBuildings(0.5, "full")).toBe(true);
-    expect(seesBuildings(0.55, "light")).toBe(false);
-    expect(seesBuildings(0.65, "light")).toBe(true);
+    expect(seesBuildings(0.65, "light")).toBe(false);
+    expect(seesBuildings(0.75, "light")).toBe(true);
   });
 });

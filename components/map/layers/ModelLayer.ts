@@ -7,21 +7,24 @@
 // around the city centre (lib/map/modelTransform.ts); what shares a material is drawn in one call (lib/map/batch.ts).
 import { useEffect } from "react";
 import type { CustomLayerInterface, Map as MapLibreMap } from "maplibre-gl";
-import type { BufferGeometry, Camera, DirectionalLight, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Scene, WebGLRenderer } from "three";
+import type { BufferGeometry, Camera, DirectionalLight, Group, HemisphereLight, InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, Scene, Texture, WebGLRenderer } from "three";
 import { Batch } from "@/lib/map/batch";
 import { readGlb, type Part, type PartMaterial } from "@/lib/map/glb";
 import { landmarksInReach } from "@/lib/map/landmarks";
 import { pictureArea } from "@/lib/map/shadow";
 import { cameraReach, seesBuildings, seesDetail } from "@/lib/map/lod";
 import { lift, LIFT_MS, startMotion } from "@/lib/map/motion";
-import { mapQuality } from "@/lib/map/quality";
+import { watchPace } from "@/lib/map/pace";
+import { mapPixelRatio, mapQuality, stepDown } from "@/lib/map/quality";
 import { DAY, linear, NIGHT, rimDirection, srgbToLinear, SUN, toModel } from "@/lib/map/light";
 import { originMatrix, sceneMatrix, scenePoint } from "@/lib/map/modelTransform";
 import { useMapStore } from "@/stores/useMapStore";
+import { choosePhoto } from "../basemapTheme";
 import { finishMaterial, placeEye, placeHaze, placeMarks } from "./finish";
 import { createGlow } from "./glow";
 import { Lamps, lampsIn } from "./lamps";
-import { litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
+import { hold, letGo, placed, stacked } from "./pictureStack";
+import { litKind, litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
 import { NIGHT_PARS, placeNight, withNight } from "./night";
 import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
@@ -367,7 +370,7 @@ function whenFirstIdle(map: MapLibreMap) {
 }
 
 // Everything 3D, kept for the visit: it outlives a style swap and a lost WebGL context, and the next map picks it up.
-interface Landmark { entry: LandmarkEntry; batches: Batch[]; meshes: { mesh: Mesh; local: Matrix4 }[]; ground: number | null; up: number; box: Box; on: boolean }
+interface Landmark { entry: LandmarkEntry; batches: Batch[]; pictures: string[]; meshes: { mesh: Mesh; local: Matrix4 }[]; ground: number | null; up: number; box: Box; on: boolean }
 interface World {
   scene: Scene;
   sky: HemisphereLight;
@@ -410,11 +413,12 @@ const ROOM = {
   massing: { vertices: 1 << 18, indices: 1 << 19, copies: 256 },
   road: { vertices: 1 << 19, indices: 1 << 20, copies: 256 },
   landmark: { vertices: 1 << 15, indices: 1 << 16, copies: 256 },
+  pictured: { vertices: 1 << 12, indices: 1 << 13, copies: 32 }, // one for every large picture
 };
 function batchOf(k: Kit, w: World, key: string, room: keyof typeof ROOM, casts: boolean, make: () => MeshStandardMaterial) {
   let b = w.batches.get(key);
   if (!b) {
-    b = new Batch(k, make(), ROOM[room], room === "landmark" ? (slug) => forget(w, slug) : undefined);
+    b = new Batch(k, make(), ROOM[room], room === "landmark" || room === "pictured" ? (slug) => forget(w, slug) : undefined);
     if (casts) b.mesh.layers.enable(CASTS);
     w.batches.set(key, b);
     w.scene.add(b.mesh);
@@ -428,6 +432,7 @@ function forget(w: World, slug: string) {
   if (!l) return;
   w.landmarks.delete(slug);
   for (const b of l.batches) b.drop(slug);
+  l.pictures.forEach(letGo);
   for (const { mesh } of l.meshes) {
     w.scene.remove(mesh);
     mesh.geometry.dispose();
@@ -446,10 +451,11 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
     for (const at of p.matrices) walls.union(one.copy(p.geometry.boundingBox!).applyMatrix4(at));
   }
   const { min, max } = walls;
-  const l: Landmark = { entry, batches: [], meshes: [], ground: null, up: 0, on: true, box: { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: (max.x - min.x) / 2 + 0.1, d: (max.z - min.z) / 2 + 0.1 } };
+  const l: Landmark = { entry, batches: [], pictures: [], meshes: [], ground: null, up: 0, on: true, box: { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, w: (max.x - min.x) / 2 + 0.1, d: (max.z - min.z) / 2 + 0.1 } };
   w.landmarks.set(entry.slug, l);
   const plain = new Map<Batch, Part[]>();
   const nowhere = new k.Matrix4().makeScale(0, 0, 0); // until stand() knows the ground under it
+  const pictures = new Map<Texture, ReturnType<typeof hold>>();
   for (const p of parts) {
     const m = p.material, photo = isGroundMaterial(m.name), casts = !photo || isRoof(m.name);
     const wet = m.name.endsWith("_water"), flies = m.name.endsWith("_flag"); // a flag has a picture: lm_common.py cloths
@@ -458,7 +464,7 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
       else (m.map ? litPicture : weathered)(mat, k);
       opened(mat);
     };
-    if (m.map) {
+    if (m.map && flies) { // it waves over its own length (wind.ts), so it can't share
       const mat = material(k, m, painted(p), rounded(p), patch), many = p.matrices.length > 1;
       const mesh = many ? new k.InstancedMesh(p.geometry, mat, p.matrices.length) : new k.Mesh(p.geometry, mat);
       if (many) p.matrices.forEach((x, i) => (mesh as InstancedMesh).setMatrixAt(i, x));
@@ -469,9 +475,22 @@ function addLandmark(k: Kit, w: World, entry: LandmarkEntry, parts: Part[]) {
       w.scene.add(mesh);
       continue;
     }
+    let own: ReturnType<typeof hold> | undefined;
+    if (m.map) {
+      own = pictures.get(m.map);
+      if (!own) {
+        pictures.set(m.map, (own = hold(k, m.map)));
+        l.pictures.push(m.map.name);
+      }
+      placed(k, p.geometry, m.map, own.page);
+    }
     // a tenth of roughness either way can't be seen, and lets the landmarks share their draw calls
-    const roughness = Math.round(m.roughness * 10) / 10;
-    const b = batchOf(k, w, ["landmark", roughness, m.metalness, m.doubleSided, photo, wet, casts, painted(p), rounded(p), m.color].join(), "landmark", casts, () => material(k, m, painted(p), rounded(p), patch, roughness));
+    const roughness = Math.round(m.roughness * 10) / 10, paged = own?.page != null;
+    const key = ["landmark", roughness, m.metalness, m.doubleSided, photo, wet, casts, painted(p), rounded(p), m.color, own && litKind(m.name), own && (paged ? "page" : m.map!.name)].join();
+    const b = batchOf(k, w, key, own ? "pictured" : "landmark", casts, () => material(k, { ...m, map: own?.map ?? null }, painted(p), rounded(p), (mat, k) => {
+      patch(mat, k);
+      if (paged) stacked(mat);
+    }, roughness));
     plain.set(b, [...(plain.get(b) ?? []), p]);
   }
   for (const [b, ps] of plain) {
@@ -543,7 +562,8 @@ function load(k: Kit, url: string) {
 // This frame's load (C6), for development, the reference views and the budget tests (?quality= in the address).
 const reportsLoad = () => process.env.NODE_ENV !== "production" || new URLSearchParams(window.location.search).has("quality");
 
-const SHADOWS_EVERY_MS = 400; // while models stream in
+// The shadows repaint every ground tile in view, so they wait for the models to stop arriving, though not for ever. ESTIMATES
+const SHADOWS_QUIET_MS = 350, SHADOWS_LATEST_MS = 2_500;
 
 type ModelsLayer = CustomLayerInterface & { glow: ReturnType<typeof createGlow> | null };
 
@@ -551,11 +571,32 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
   let renderer: WebGLRenderer | null = null;
   let picture: ShadowPicture | null = null;
   let drawn = ""; // what the shadow picture shows
-  let next = 0, waiting: ReturnType<typeof setTimeout> | undefined;
+  let asked = "", askedAt = 0, since = 0, waiting: ReturnType<typeof setTimeout> | undefined;
   const camera: Camera = new k.Camera();
   const origin = new k.Matrix4().fromArray(originMatrix());
   const back = new k.Matrix4();
   const report = reportsLoad();
+  // A new kind of surface is compiled beside the drawing and shown once it is ready, not waited for: on Windows each can take
+  // the better part of a second.
+  const met = new WeakSet<Material>(), compiling = new Set<Material>(), held = new Set<Mesh>();
+  const ready = (r: WebGLRenderer, m: Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() ?? true;
+  function warm(r: WebGLRenderer) {
+    for (const m of compiling) if (ready(r, m)) compiling.delete(m);
+    w.scene.traverse((o) => {
+      const mesh = o as Mesh, m = mesh.material as Material | undefined;
+      if (!m) return;
+      if (!met.has(m)) {
+        met.add(m);
+        r.compile(mesh, camera, w.scene);
+        if (!ready(r, m)) compiling.add(m);
+      }
+      if (compiling.has(m)) {
+        mesh.layers.disable(0);
+        held.add(mesh);
+      } else if (held.delete(mesh)) mesh.layers.enable(0);
+    });
+    if (compiling.size) map.triggerRepaint();
+  }
   return {
     id: LAYER_ID,
     type: "custom",
@@ -565,6 +606,7 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       renderer = new k.WebGLRenderer({ canvas: map.getCanvas(), context: gl });
       renderer.toneMapping = k.ACESFilmicToneMapping;
       renderer.autoClear = false;
+      renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking waits for the compiler
       setMaxAnisotropy(renderer.capabilities.getMaxAnisotropy());
       picture = new ShadowPicture(k, renderer, mapQuality() === "full");
       if (mapQuality() === "full") this.glow = createGlow(gl as WebGL2RenderingContext);
@@ -588,14 +630,17 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       const area = pictureArea({ x: x + lens.east * 0.6, z: z - lens.north * 0.6 }, 1.15 * Math.hypot(lens.upM, lens.backM));
       const want = [w.version, area.x, area.z, area.r].join();
       if (want === drawn) return;
-      const wait = next - performance.now();
+      const now = performance.now();
+      if (want !== asked) [asked, askedAt] = [want, now];
+      since ||= now;
+      const wait = Math.min(askedAt + SHADOWS_QUIET_MS, since + SHADOWS_LATEST_MS) - now;
       if (wait > 0) {
         waiting ??= setTimeout(() => { waiting = undefined; map.triggerRepaint(); }, wait);
         return;
       }
       picture.draw(w.scene, area, map.getCenterElevation(), renderTerrainHeightMap);
       drawn = want;
-      next = performance.now() + SHADOWS_EVERY_MS;
+      since = 0;
       repaint();
       function repaint() {
         shadow.terrainTileRevision!++;
@@ -628,10 +673,15 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       w.rim.intensity = light.rim.intensity;
       w.rim.position.set(...rimDirection(map.getBearing()));
       renderer.toneMappingExposure = light.exposure;
+      if (this.glow && mapQuality() !== "full") { // it stepped down
+        this.glow.dispose();
+        this.glow = null;
+      }
       const glow = night && map.getZoom() >= NEAR_ZOOM ? this.glow : null;
       glow?.clear();
       placeMarks(!!glow);
       renderer.resetState();
+      warm(renderer);
       renderer.render(w.scene, camera);
       glow?.run(gl.drawingBufferWidth, gl.drawingBufferHeight);
       renderer.resetState(); // hand the shared context back clean, as MapLibre's three.js-on-terrain example does
@@ -910,10 +960,17 @@ export function useModelLayer(map: MapLibreMap) {
       });
     map.on("webglcontextrestored", onRestored);
 
-    let stopMotion = () => {};
+    let stopMotion = () => {}, stopWatch = () => {};
     whenFirstIdle(map).then(() => {
       if (cancelled) return;
       stopMotion = startMotion(map, mapQuality(), wind.uTime, wind.uSway);
+      stopWatch = watchPace(map, () => {
+        if (!stepDown()) return stopWatch();
+        if (mapQuality() !== "full") stopMotion();
+        map.setPixelRatio(mapPixelRatio());
+        choosePhoto(map);
+        void update();
+      });
       void update();
       map.on("moveend", update);
     });
@@ -926,6 +983,7 @@ export function useModelLayer(map: MapLibreMap) {
       cancelled = true;
       unsubscribe();
       stopMotion();
+      stopWatch();
       if (isTornDown(map)) return;
       map.off("moveend", update);
       map.off("webglcontextrestored", onRestored);

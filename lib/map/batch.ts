@@ -10,7 +10,7 @@ interface Held { shapes: number[]; copies: { id: number; local: Matrix4 }[]; on:
 export class Batch {
   readonly mesh: BatchedMesh;
   private held = new Map<string, Held>(); // in the order they were last hidden or added
-  constructor(private kit: ThreeKit, material: Material, size: { vertices: number; indices: number; copies: number }, private dropped: (key: string) => void = () => {}) {
+  constructor(private kit: ThreeKit, material: Material, private size: { vertices: number; indices: number; copies: number }, private dropped: (key: string) => void = () => {}) {
     this.mesh = new kit.BatchedMesh(size.copies, size.vertices, size.indices, material);
     this.mesh.frustumCulled = false; // each shape is tested on its own
     this.mesh.sortObjects = false;
@@ -74,15 +74,16 @@ export class Batch {
       let freed = 0;
       for (const [key, h] of [...this.held]) {
         if (h.on) continue;
-        if (freed >= Math.max(vertices, m.geometry.attributes.position?.count / 4 || 0)) break;
+        if (freed >= Math.max(vertices, this.size.vertices / 4)) break;
         this.drop(key);
         this.dropped(key);
         freed += h.vertices;
       }
       if (freed) m.optimize();
       if (!fits()) {
-        const p = m.geometry.attributes.position?.count ?? 0, i = m.geometry.index?.count ?? 0;
-        m.setGeometrySize(Math.ceil(Math.max(p * 1.5, p - m.unusedVertexCount + vertices)), Math.ceil(Math.max(i * 1.5, i - m.unusedIndexCount + indices)));
+        const { vertices: v, indices: i } = this.size; // its buffers don't exist before the first shape
+        this.size = { ...this.size, vertices: Math.ceil(Math.max(v * 1.5, v - m.unusedVertexCount + vertices)), indices: Math.ceil(Math.max(i * 1.5, i - m.unusedIndexCount + indices)) };
+        m.setGeometrySize(this.size.vertices, this.size.indices);
       }
     }
     if (m.instanceCount + copies > m.maxInstanceCount) m.setInstanceCount(Math.ceil(Math.max(m.maxInstanceCount * 1.5, m.instanceCount + copies)));

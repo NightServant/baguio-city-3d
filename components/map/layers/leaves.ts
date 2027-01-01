@@ -1,7 +1,7 @@
 // The trees' look (model/blender/trees.py): clumps of leaves on cards that turn to the camera, cut to a leaf picture drawn
 // here (nothing to download), lit as soft round masses, and glowing where the sun shines through them from behind.
 import type { Texture } from "three";
-import { mapQuality } from "@/lib/map/quality";
+import { mapSmooth } from "@/lib/map/quality";
 import { finishMaterial } from "./finish";
 import { rand } from "./surfaceNoise";
 import { TREE_SWAY, wind, WIND_PARS } from "./wind";
@@ -106,7 +106,7 @@ export function placeLeaves(bearingDeg: number, pitchDeg: number) {
 
 /** One material for every tree and shrub. Vertex colour alpha: what the species' colour tints (trees.py). */
 export function leafMaterial(k: ThreeKit) {
-  const full = mapQuality() === "full"; // antialiased (MapView), so a leaf's edge can fade over the samples of a pixel
+  const full = mapSmooth(); // MapView's canvas smooths edges, so a leaf's edge can fade over the samples of a pixel
   if (!uniforms.uLeaves.value) {
     const canvas = document.createElement("canvas");
     canvas.width = COLS * CELL;

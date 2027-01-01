@@ -56,4 +56,10 @@ describe("Batch", () => {
     expect(gone).toEqual([]);
     expect(Array.from({ length: 9 }, (_, i) => seen(b.mesh, i + 1))).toEqual(Array(9).fill(true));
   });
+
+  it("takes a first model larger than it was made for", () => {
+    const b = make(8);
+    expect(() => b.add("big", [{ geometry: square(40), matrices: [at(1)] }], at(10))).not.toThrow();
+    expect(seen(b.mesh, 11)).toBe(true);
+  });
 });

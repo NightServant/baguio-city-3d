@@ -1,6 +1,6 @@
 # Baguio 3D Model, Part 2: Masterplan
 
-> **Status: draft of 2027-01-01, waiting for the owner. Nothing here is built.** After approval each phase gets its own plan file, as in [Part 1](2026-12-30-baguio-3d-model-masterplan.md). Work runs inline, with no subagents (owner rule, 2026-10-05).
+> **Status: approved by the owner on 2027-01-01, Phase 2 first and then the others one after another.** What is built, with its numbers, is in the [record](2027-01-01-baguio-3d-model-part-2-record.md). Work runs inline, with no subagents (owner rule, 2026-10-05).
 
 **Goal:** the map starts faster, runs lighter, and its ordinary buildings, air and ground look as real as the landmarks, trees and lake already do.
 

@@ -6,6 +6,7 @@
 // as the ground around it. Outside the texture, or before a tile arrives, a surface keeps its own colour.
 import type { CanvasTexture, Material, MeshStandardMaterial } from "three";
 import { IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
+import { mapQuality } from "@/lib/map/quality";
 import { ORIGIN, originMatrix } from "@/lib/map/modelTransform";
 import { withShade } from "./shadowPicture";
 
@@ -25,28 +26,42 @@ export const imageryUniforms = {
   uImgTone: { value: [1, 0, 1] },
 };
 
+const SEND_EVERY_MS = 1_500;
+
 interface Atlas { z: number; x0: number; y0: number; n: number; tex: CanvasTexture }
 let maxAnisotropy = 1;
 /** The renderer's anisotropic filtering limit (ModelLayer sets it when the renderer is made). */
-export const setMaxAnisotropy = (n: number) => (maxAnisotropy = Math.min(8, n));
-let atlas: Atlas | null = null;
+export const setMaxAnisotropy = (n: number) => (maxAnisotropy = Math.min(mapQuality() === "full" ? 8 : 4, n));
+let atlas: Atlas | null = null, coming: Atlas | null = null; // what the models show, and what is being fetched for where the view is now
 let city: Atlas | null = null;
 
 /** Re-centre the texture on the view when the view has moved over a tile from its centre or changed zoom level. */
 export function updateAtlas(kit: ThreeKit, lng: number, lat: number, zoom: number, repaint: () => void) {
   const small = Math.min(window.screen.width, window.screen.height) < 700;
   const n = small ? 4 : 8;
-  city ??= build(kit, small ? 13 : 14, ORIGIN.lng, ORIGIN.lat, n, (t) => (imageryUniforms.uImg2.value = t), repaint);
-  // one zoom finer than the view on desktop (sharper roofs), never past the photographs (sources.ts)
-  const z = Math.max(12, Math.min(IMAGERY_SOURCE.maxzoom, Math.round(zoom) + (small ? 0 : 1)));
+  city ??= build(kit, small ? 13 : 14, ORIGIN.lng, ORIGIN.lat, n, (a) => {
+    imageryUniforms.uImg2.value = a.tex;
+    repaint();
+  });
+  // one zoom finer than the view on full (sharper roofs), never past the photographs (sources.ts)
+  const z = Math.max(12, Math.min(IMAGERY_SOURCE.maxzoom, Math.round(zoom) + (small || mapQuality() !== "full" ? 0 : 1)));
   const cx = Math.floor(mercX(lng) * 2 ** z), cy = Math.floor(mercY(lat) * 2 ** z);
-  if (atlas && atlas.z === z && Math.abs(cx - atlas.x0 - n / 2) <= 1 && Math.abs(cy - atlas.y0 - n / 2) <= 1) return;
-  atlas?.tex.dispose();
-  atlas = build(kit, z, lng, lat, n, (t) => (imageryUniforms.uImg.value = t), repaint);
+  const near = (a: Atlas | null) => a && a.z === z && Math.abs(cx - a.x0 - n / 2) <= 1 && Math.abs(cy - a.y0 - n / 2) <= 1;
+  if (near(coming ?? atlas)) return;
+  // the roofs keep the picture they have until the next one is there
+  coming = build(kit, z, lng, lat, n, (a) => {
+    if (a === coming) {
+      atlas?.tex.dispose();
+      atlas = a;
+      coming = null;
+      imageryUniforms.uImg.value = a.tex;
+    }
+    repaint();
+  });
 }
 
 function build({ CanvasTexture, SRGBColorSpace }: ThreeKit, z: number, lng: number, lat: number, n: number,
-  bind: (t: CanvasTexture) => void, repaint: () => void): Atlas | null {
+  sent: (a: Atlas) => void): Atlas | null {
   const cx = Math.floor(mercX(lng) * 2 ** z), cy = Math.floor(mercY(lat) * 2 ** z);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = n * 256;
@@ -57,16 +72,17 @@ function build({ CanvasTexture, SRGBColorSpace }: ThreeKit, z: number, lng: numb
   tex.flipY = false; // v grows southward, as the canvas rows do
   tex.anisotropy = maxAnisotropy; // crisp at the map's oblique angles
   const a: Atlas = { z, x0: cx - n / 2, y0: cy - n / 2, n, tex };
-  bind(tex);
-  let queued = false;
-  const flush = () => {
-    if (queued) return;
-    queued = true;
-    setTimeout(() => {
-      queued = false;
-      tex.needsUpdate = true;
-      repaint();
-    }, 200);
+  // The whole picture goes to the graphics chip each time (17 MB), so once when the last tile is in; on a slow line, what there is every so often.
+  let missing = n * n, timer: ReturnType<typeof setTimeout> | undefined;
+  const send = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    tex.needsUpdate = true;
+    sent(a);
+  };
+  const arrived = () => {
+    if (--missing === 0) send();
+    else timer ??= setTimeout(send, SEND_EVERY_MS);
   };
   const url = IMAGERY_SOURCE.tiles[0];
   for (let i = 0; i < n; i++) {
@@ -74,10 +90,11 @@ function build({ CanvasTexture, SRGBColorSpace }: ThreeKit, z: number, lng: numb
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
-        if (atlas?.tex !== tex && city?.tex !== tex) return; // superseded
+        if (a !== atlas && a !== coming && a !== city) return; // superseded
         ctx.drawImage(img, i * 256, j * 256);
-        flush();
+        arrived();
       };
+      img.onerror = () => (a === atlas || a === coming || a === city) && arrived();
       img.src = url.replace("{z}", String(z)).replace("{y}", String(a.y0 + j)).replace("{x}", String(a.x0 + i));
     }
   }

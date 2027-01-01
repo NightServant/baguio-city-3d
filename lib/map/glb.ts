@@ -26,6 +26,13 @@ export interface PartMaterial { name: string; color: number[]; roughness: number
 /** One thing to draw: a shape, what it is made of, and where its copies stand, in the file's metres. */
 export interface Part { name: string; geometry: BufferGeometry; material: PartMaterial; matrices: Matrix4[] }
 
+/** The same for the same picture, whichever file it came in: 34 of the hotels' fronts are one. */
+function pictureId(bytes: Uint8Array): string {
+  let h = 2166136261;
+  for (const b of bytes) h = Math.imul(h ^ b, 16777619);
+  return `${bytes.length}-${h >>> 0}`;
+}
+
 const JSON_AT = 20; // after the GLB header and the first chunk's length and type
 export function glbJson(buf: ArrayBuffer): Gltf {
   return JSON.parse(new TextDecoder().decode(new Uint8Array(buf, JSON_AT, new DataView(buf).getUint32(12, true))));
@@ -66,6 +73,7 @@ export async function readGlb(kit: ThreeKit, buf: ArrayBuffer): Promise<Part[]> 
       const t = g.textures![ref.index], im = g.images![t.extensions!.EXT_texture_webp!.source];
       p = createImageBitmap(new Blob([view(im.bufferView) as Uint8Array<ArrayBuffer>], { type: im.mimeType }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }).then((bitmap) => {
         const tex = new kit.Texture(bitmap);
+        tex.name = pictureId(view(im.bufferView));
         const at = ref.extensions?.KHR_texture_transform;
         tex.offset.fromArray(at?.offset ?? [0, 0]);
         tex.repeat.fromArray(at?.scale ?? [1, 1]);

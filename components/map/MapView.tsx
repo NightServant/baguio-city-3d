@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { Map as MapLibreMap, type MapMouseEvent } from "@/lib/map/maplibre";
-import { mapQuality } from "@/lib/map/quality";
+import { mapPixelRatio, mapSmooth } from "@/lib/map/quality";
 import { useMapStore } from "@/stores/useMapStore";
 import { BAGUIO_BOUNDS, DEFAULT_CAMERA } from "@/lib/constants";
 import type { TerrainConfig } from "@/types/api";
@@ -69,11 +69,9 @@ function MapCanvas({ flat }: { flat: boolean }) {
         maxBounds: expandBounds(BAGUIO_BOUNDS),
         maxPitch: 80,
         cooperativeGestures: false,
-        // At most 2 device pixels per CSS pixel: the map and its 3D layer share this one canvas.
-        pixelRatio: Math.min(window.devicePixelRatio, 2),
-        // Smoothed edges cost fill rate, so only a strong device gets them (MapLibre's default is none).
-        canvasContextAttributes: { antialias: !flat && mapQuality() === "full" },
-        ...(flat && flatMapOptions()),
+        canvasContextAttributes: { antialias: !flat && mapSmooth() },
+        // At most 2 canvas pixels to a point, fewer on a weaker computer: the map and its 3D layer share this one canvas.
+        ...(flat ? flatMapOptions() : { pixelRatio: mapPixelRatio() }),
       });
       if (flat) map.touchZoomRotate.disableRotation();
     } catch {

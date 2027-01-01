@@ -19,8 +19,9 @@ const GLASS_LIGHT = `
         }`;
 
 /** Pictured fronts, the districts', the hotels' and three landmarks': windows by bay and storey, shops, and signs that light up as they are. */
+export const litKind = (name: string) => /_(facade|shopfront|signs|cityhall_wall|shepherd_wall|cjh_siding)/.exec(name)?.[1];
 export function litPicture(m: MeshStandardMaterial, k: ThreeKit) {
-  const kind = /_(facade|shopfront|signs|cityhall_wall|shepherd_wall|cjh_siding)/.exec(m.name)?.[1];
+  const kind = litKind(m.name);
   if (!kind) return;
   // one repeat of the picture is a bay and a storey; a facade's halves are two rooms
   const [rooms, share] = kind === "facade" ? ["2.0", "0.45"] : kind === "shopfront" ? ["1.0", "0.8"] : ["1.0", "0.6"];

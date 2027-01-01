@@ -17,5 +17,5 @@ export const seesDetail = (pxPerMetre: number, shown: boolean, quality: Quality)
 
 // Pixels a metre: below the line a house (two storeys, 6.4 m) is about 2 pixels tall on full, 4 on light, and is left to the
 // satellite photo, which shows its roof. Without a line, a tilted view at zoom 15 drew 837,178 triangles. ESTIMATE.
-const BUILDINGS_PX: Record<Quality, number> = { full: 0.35, light: 0.6 };
+const BUILDINGS_PX: Record<Quality, number> = { full: 0.35, light: 0.7 };
 export const seesBuildings = (pxPerMetre: number, quality: Quality) => pxPerMetre >= BUILDINGS_PX[quality];
