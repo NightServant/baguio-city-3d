@@ -1,7 +1,8 @@
 "use client";
 
 // Jeepney route lines. Inactive routes read as quiet threads; the active route
-// gets a marching-ants dashed casing plus its stops. Safe on empty data.
+// gets a wide casing plus its stops. Nothing moves: every change to a line repaints
+// the 3D ground under it. Safe on empty data.
 import { useEffect, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { useMapStore, useActiveRouteCode } from "@/stores/useMapStore";
@@ -14,16 +15,11 @@ const SRC_STOPS = "transit-stops";
 const L_BASE = "transit-lines";
 const L_CASING = "transit-active-casing";
 const L_ACTIVE = "transit-active-line";
+const L_BEADS = "transit-active-beads";
 const L_STOPS = "transit-stops-circles";
 
 const EMPTY: TransitRoutesResponse = { type: "FeatureCollection", features: [] };
 const EMPTY_STOPS = { type: "FeatureCollection" as const, features: [] };
-
-// Marching-ants dash frames.
-const DASH_SEQUENCE: number[][] = [
-  [0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5],
-  [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
-];
 
 function zoomTier(zoom: number): number {
   return zoom < 13 ? 12 : zoom <= 14 ? 14 : 16;
@@ -67,7 +63,6 @@ export function useTransitLayer(map: MapLibreMap) {
           "line-color": MAP_PALETTE.transit.activeCasing,
           "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6, 16, 12],
           "line-opacity": 0.45,
-          "line-dasharray": [0, 4, 3],
         },
       });
 
@@ -82,6 +77,25 @@ export function useTransitLayer(map: MapLibreMap) {
           "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 16, 5],
           "line-opacity": 0.95,
         },
+      });
+
+      // The line lies on the ground, so the 3D roads cover it from the zoom they start at: there beads follow it on top.
+      map.addLayer({
+        id: L_BEADS,
+        type: "symbol",
+        source: SRC,
+        minzoom: 15,
+        filter: ["==", ["get", "code"], ""],
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 9,
+          "text-field": "•",
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 17,
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+        },
+        paint: { "text-color": MAP_PALETTE.transit.active, "text-halo-color": MAP_PALETTE.transit.stopFill, "text-halo-width": 1 },
       });
 
       map.addLayer({
@@ -116,7 +130,7 @@ export function useTransitLayer(map: MapLibreMap) {
       map.off("click", L_BASE, onLineClick);
       map.off("mouseenter", L_BASE, setPointer);
       map.off("mouseleave", L_BASE, clearPointer);
-      for (const id of [L_STOPS, L_ACTIVE, L_CASING, L_BASE]) {
+      for (const id of [L_STOPS, L_BEADS, L_ACTIVE, L_CASING, L_BASE]) {
         if (map.getLayer(id)) map.removeLayer(id);
       }
       if (map.getSource(SRC)) map.removeSource(SRC);
@@ -151,8 +165,7 @@ export function useTransitLayer(map: MapLibreMap) {
   useEffect(() => {
     if (!map.getLayer(L_CASING)) return;
     const code = activeRouteCode ?? "";
-    map.setFilter(L_CASING, ["==", ["get", "code"], code]);
-    map.setFilter(L_ACTIVE, ["==", ["get", "code"], code]);
+    for (const id of [L_CASING, L_ACTIVE, L_BEADS]) map.setFilter(id, ["==", ["get", "code"], code]);
 
     const stopsSource = map.getSource(SRC_STOPS) as GeoJSONSource | undefined;
     if (!stopsSource) return;
@@ -170,24 +183,4 @@ export function useTransitLayer(map: MapLibreMap) {
       })),
     });
   }, [map, activeRouteCode, routes]);
-
-  // Animate the dashed casing while a route is active.
-  useEffect(() => {
-    if (!activeRouteCode) return;
-    let raf = 0;
-    let frame = 0;
-    let last = 0;
-    const stepFrame = (ts: number) => {
-      if (ts - last > 90) {
-        last = ts;
-        frame = (frame + 1) % DASH_SEQUENCE.length;
-        if (map.getLayer(L_CASING)) {
-          map.setPaintProperty(L_CASING, "line-dasharray", DASH_SEQUENCE[frame]);
-        }
-      }
-      raf = requestAnimationFrame(stepFrame);
-    };
-    raf = requestAnimationFrame(stepFrame);
-    return () => cancelAnimationFrame(raf);
-  }, [map, activeRouteCode]);
 }

@@ -701,10 +701,11 @@ export function useModelLayer(map: MapLibreMap) {
 
     function addLayers(k: Kit) {
       const shadow = createShadowLayer();
-      // over all that MapLibre paints on the terrain, under its first name: between two names it would drape the terrain twice
+      // over all that MapLibre paints on the terrain, under its first name: between two names they would drape the terrain
+      // twice, and over the names the buildings hid them
       const above = map.getStyle().layers.find((l) => l.type === "symbol" && l.layout?.visibility !== "none")?.id;
       map.addLayer(shadow, above);
-      map.addLayer(createLayer(map, k, getWorld(k), shadow));
+      map.addLayer(createLayer(map, k, getWorld(k), shadow), above);
     }
     const removeLayers = () => {
       for (const id of [LAYER_ID, SHADOW_LAYER_ID]) if (map.getLayer(id)) map.removeLayer(id);
