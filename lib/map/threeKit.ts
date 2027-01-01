@@ -4,7 +4,7 @@
 export {
   ACESFilmicToneMapping, AdditiveBlending, BatchedMesh, Box3, BufferAttribute, BufferGeometry, Camera, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, DataArrayTexture, DepthTexture, DirectionalLight,
   DoubleSide, FloatType, FrontSide, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, OneFactor, Quaternion, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderMaterial, SRGBColorSpace,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, OneFactor, Quaternion, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderChunk, ShaderMaterial, SRGBColorSpace,
   Texture, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor,
 } from "three";
 export { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";

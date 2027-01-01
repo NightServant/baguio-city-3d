@@ -4,6 +4,7 @@ import type { Matrix4, MeshStandardMaterial } from "three";
 import { linear } from "@/lib/map/light";
 import { mapQuality } from "@/lib/map/quality";
 import { NIGHT_PARS, withNight } from "./night";
+import { withWallLight } from "./shadowPicture";
 import { NOISE_PARS, withNoise } from "./surfaceNoise";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
@@ -12,24 +13,25 @@ type ThreeKit = typeof import("@/lib/map/threeKit");
 const GLASS: [number, number, number][] = [[40, 48, 58], [52, 60, 66], [70, 92, 108], [36, 40, 44], [44, 48, 52], [58, 60, 64]];
 /** For a landmark's plain parts, before they weather: `diffuseColor` is still the paint. */
 const GLASS_LIGHT = `
-        if (uNight > 0.0 && (${GLASS.map((c) => `distance(diffuseColor.rgb, vec3(${linear(...c)})) < 0.005`).join(" || ")})) {
+        if (${GLASS.map((c) => `distance(diffuseColor.rgb, vec3(${linear(...c)})) < 0.005`).join(" || ")}) {
+          gGlass = 1.0;
           vec3 nG = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
           vec2 bay = floor(vec2(dot(vPosL.xz, normalize(vec2(-nG.z, nG.x) + 1e-6)) / 3.4, vPosL.y / 3.2));
           totalEmissiveRadiance += uNight * windowLight(ownNumber(bay, vec3(0.0)), 0.6);
         }`;
 
-/** Pictured fronts, the districts', the hotels' and three landmarks': windows by bay and storey, shops, and signs that light up as they are. */
+/** Pictured walls and roofs; of the fronts among them, the districts', the hotels' and three landmarks', windows by bay and storey, shops, and signs light up as they are. */
 export const litKind = (name: string) => /_(facade|shopfront|signs|cityhall_wall|shepherd_wall|cjh_siding)/.exec(name)?.[1];
 export function litPicture(m: MeshStandardMaterial, k: ThreeKit) {
   const kind = litKind(m.name);
-  if (!kind) return;
   // one repeat of the picture is a bay and a storey; a facade's halves are two rooms
   const [rooms, share] = kind === "facade" ? ["2.0", "0.45"] : kind === "shopfront" ? ["1.0", "0.8"] : ["1.0", "0.6"];
-  const lit = kind === "signs" ? "totalEmissiveRadiance += uNight * 1.2 * sampledDiffuseColor.rgb;" : `
-        if (uNight > 0.0) {
+  const lit = !kind ? "" : kind === "signs" ? "totalEmissiveRadiance += uNight * 1.2 * sampledDiffuseColor.rgb;" : `
+        {
           float px = max(fwidth(vMapUv.x), fwidth(vMapUv.y)), l = dot(sampledDiffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
           // the glass is the dark of the picture, and never green as some frames are; far off, where a pixel holds a whole window, how dark says how much of it is glass
           float glass = mix(clamp((0.8 - l) / 0.74, 0.0, 1.0), (1.0 - smoothstep(0.12, 0.16, l)) * step(sampledDiffuseColor.g, sampledDiffuseColor.b), clamp(2.0 - 16.0 * px, 0.0, 1.0));
+          gGlass = glass;
           vec3 paint = vec3(0.0);
 #ifdef USE_COLOR
           paint = vColor.rgb;
@@ -40,6 +42,7 @@ export function litPicture(m: MeshStandardMaterial, k: ThreeKit) {
   m.onBeforeCompile = (sh) => {
     withNoise(k, sh);
     withNight(sh);
+    withWallLight(k, sh);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${NOISE_PARS}${NIGHT_PARS}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${lit}`);
@@ -53,6 +56,7 @@ export function weathered(m: MeshStandardMaterial, k: ThreeKit) {
   m.onBeforeCompile = (sh) => {
     withNoise(k, sh);
     withNight(sh);
+    withWallLight(k, sh);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\n${NOISE_PARS}${NIGHT_PARS}`)
       .replace("#include <color_fragment>", `#include <color_fragment>

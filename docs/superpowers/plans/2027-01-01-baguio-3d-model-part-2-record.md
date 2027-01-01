@@ -56,3 +56,24 @@ Three runs of the new build gave the same sizes.
 - **A park's lawns wait for their photo.** With the faster start they arrived before it and lay there as flat green sheets for a second.
 
 **Checks:** unit 208. Desktop browser 133 passed, 1 skipped, 4 failed: two because my build lacked the suite's test address (passed once it had it), two because `shadows.spec.ts` still asked for the layer order from before Phase 0 (corrected, passed). Phone 25. All 6,619 model files valid. Plants stand 0.03 m (median) from the drawn ground, 0.46 m at the 95th percentile, limit 0.5.
+
+## Phase 3. Light between buildings (2027-01-01)
+
+- **A house shades the next one.** Walls read the same sun picture as the ground (`shadowPicture.ts`, `withWallLight`). On full only.
+- **Gaps and feet of walls are darker,** day and night, on full and light: the nearer the ground and the closer the neighbour, the less sky.
+- **The lowest storey takes the ground's colour:** green by a lawn, grey by a road.
+- **Window panes mirror the sky,** a little. Twice as much looked milky.
+- **No flicker while moving:** the picture is only drawn again once the map rests.
+
+| Full, 1280 × 800 at 2 pixels a point | New minus Phase 1, three runs (ms) |
+|---|---|
+| Session Road, day | −0.2, +0.6, +0.8 |
+| Session Road, night | +0.6, −1.2, +0.8 |
+| Close up, day | +0.5, +1.3, +0.6 |
+| Close up, night | +0.8, −0.7, +0.5 |
+| Zoom 15.35, day | +2.9, +3.1, −1.0 |
+| Zoom 15.35, night | +0.1, −1.0, +0.4 |
+
+About half a millisecond at Session Road; the limit was 0.8. In the third run the two pages changed places, and the zoom 15.35 difference changed sign: whichever page comes second there measures about 2 ms slower. So `frame_compare.mjs` is run in both orders from now on.
+
+**Checks:** unit 208. Desktop browser 140 passed, 1 skipped. Phone 25. New test `wall-light.spec.ts`: switching the wall light on darkens 17.7% of the view by day, 13.1% by night and 18.7% on light, lightens nothing, and every shader links (a production build doesn't report a broken one). 3D code 178,127 of 184,320 bytes gzipped.

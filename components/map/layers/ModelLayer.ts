@@ -33,7 +33,7 @@ import { water } from "./water";
 import { flag, wind } from "./wind";
 import { KIT_REACH, partCopies, type PartsIndex, type RecordTile } from "./kit";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
-import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
+import { CASTS, darken, ShadowPicture, withShade, withWallLight } from "./shadowPicture";
 import { isTornDown } from "./teardown";
 
 const LAYER_ID = "model-3d";
@@ -276,6 +276,15 @@ function roadMaterial(m: MeshStandardMaterial, k: Kit) {
 // colour where a bay or rib is smaller than a pixel. Flat shading comes from the position's screen derivatives.
 const UP_PER_SOUTH_M = Math.tan((16.4023 * Math.PI) / 180) / 6371008.8; // modelTransform's vertical scale at ORIGIN, per metre
 const WALLS = ["#d6ccb6", "#c4c4be", "#e0d6aa", "#e8e4dc"]; // build_massing.WALLS (sRGB)
+// The ground's colour on the lowest storey, green by a lawn and grey by a road: from the city-wide photograph, whose pixels
+// are 9 m wide, as light that comes off the ground is soft.
+const BOUNCED = `
+  if (gHigh < 9.0) {
+    vec4 by = imagerySample(uImg2, uImgXf2, vPosM.xz + normal.xz * 5.0);
+    vec3 tint = mix(vec3(1.0), clamp(by.rgb / max(dot(by.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02), 0.5, 1.6), by.a * 0.4 * exp(-gHigh / 3.0));
+    reflectedLight.directDiffuse *= tint;
+    reflectedLight.indirectDiffuse *= tint;
+  }`;
 function massingMaterial(m: MeshStandardMaterial, k: Kit) {
   const walls = WALLS.map((c) => new k.Color(c));
   m.flatShading = true;
@@ -284,6 +293,7 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
     withImageryUniforms(sh);
     withNoise(k, sh);
     withNight(sh);
+    withWallLight(k, sh, BOUNCED);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>\nuniform vec3 uWalls[4];\n${IMAGERY_PARS}${NOISE_PARS}${NIGHT_PARS}`)
       .replace(
@@ -320,6 +330,7 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
             diffuseColor.rgb = mix(mix(wall, vec3(0.30, 0.34, 0.40) * wall, 0.18), detail, fade); // far: the average, steady
             // a third of the rooms are lit, brighter towards the ceiling; far off the wall takes their mean (a pane is 0.14 of its bay),
             // some houses more and some less
+            gGlass = mix(0.14, (win - frame) * step(hw, 0.82), fade);
             totalEmissiveRadiance += uNight * mix(0.35 * 0.14 * (0.4 + 2.2 * hv.x * hv.x) * WINDOWS, (win - frame) * windowLight(fract(hw * 13.7), 0.35) * (0.6 + 0.8 * f.y), fade);
           } else if (abs(nM.y) < 0.99) {
             float r = u / 0.25;
