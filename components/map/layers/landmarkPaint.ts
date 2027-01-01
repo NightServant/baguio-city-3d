@@ -6,6 +6,7 @@ import { mapQuality } from "@/lib/map/quality";
 import { NIGHT_PARS, withNight } from "./night";
 import { withWallLight } from "./shadowPicture";
 import { NOISE_PARS, withNoise } from "./surfaceNoise";
+import { withWallParts } from "./walls";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
@@ -24,9 +25,14 @@ const GLASS_LIGHT = `
 export const litKind = (name: string) => /_(facade|shopfront|signs|cityhall_wall|shepherd_wall|cjh_siding)/.exec(name)?.[1];
 export function litPicture(m: MeshStandardMaterial, k: ThreeKit) {
   const kind = litKind(m.name);
-  // one repeat of the picture is a bay and a storey; a facade's halves are two rooms
-  const [rooms, share] = kind === "facade" ? ["2.0", "0.45"] : kind === "shopfront" ? ["1.0", "0.8"] : ["1.0", "0.6"];
-  const lit = !kind ? "" : kind === "signs" ? "totalEmissiveRadiance += uNight * 1.2 * sampledDiffuseColor.rgb;" : `
+  // one repeat of the picture is a bay and a storey. The districts' fronts (model/blender/landmarks/district.py) wear the
+  // city's wall parts instead, in their own paint; the blue-grey one is a glass front's
+  const share = kind === "shopfront" ? "0.8" : "0.6";
+  const lit = !kind ? "" : kind === "facade" ? `
+        {
+          vec3 nM = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), own = numbersOf(vColor.rgb, 0.0);
+          diffuseColor.rgb = dress(vColor.b > vColor.r * 1.1 ? 3 : 2, vMapUv, nM, own, vColor.rgb);
+        }` : kind === "signs" ? "totalEmissiveRadiance += uNight * 1.2 * sampledDiffuseColor.rgb;" : `
         {
           float px = max(fwidth(vMapUv.x), fwidth(vMapUv.y)), l = dot(sampledDiffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
           // the glass is the dark of the picture, and never green as some frames are; far off, where a pixel holds a whole window, how dark says how much of it is glass
@@ -36,16 +42,20 @@ export function litPicture(m: MeshStandardMaterial, k: ThreeKit) {
 #ifdef USE_COLOR
           paint = vColor.rgb;
 #endif
-          float h = ownNumber(floor(vMapUv * vec2(${rooms}, 1.0)), paint);
+          float h = ownNumber(floor(vMapUv), paint);
           totalEmissiveRadiance += uNight * glass * mix(${share} * WINDOWS, windowLight(h, ${share}), clamp(2.0 - 4.0 * px, 0.0, 1.0));
         }`;
   m.onBeforeCompile = (sh) => {
     withNoise(k, sh);
     withNight(sh);
-    withWallLight(k, sh);
-    sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\n${NOISE_PARS}${NIGHT_PARS}`)
-      .replace("#include <color_fragment>", `#include <color_fragment>\n${lit}`);
+    const pars = NOISE_PARS + NIGHT_PARS;
+    if (kind === "facade") {
+      withWallParts(sh, pars);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", ""); // its picture is a plain swatch
+    }
+    else sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\n${pars}`);
+    withWallLight(k, sh); // its declarations go first
+    sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\n${lit}`);
   };
   m.customProgramCacheKey = () => `lit-${kind}`;
 }

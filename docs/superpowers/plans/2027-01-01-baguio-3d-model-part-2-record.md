@@ -77,3 +77,35 @@ Three runs of the new build gave the same sizes.
 About half a millisecond at Session Road; the limit was 0.8. In the third run the two pages changed places, and the zoom 15.35 difference changed sign: whichever page comes second there measures about 2 ms slower. So `frame_compare.mjs` is run in both orders from now on.
 
 **Checks:** unit 208. Desktop browser 140 passed, 1 skipped. Phone 25. New test `wall-light.spec.ts`: switching the wall light on darkens 17.7% of the view by day, 13.1% by night and 18.7% on light, lightens nothing, and every shader links (a production build doesn't report a broken one). 3D code 178,127 of 184,320 bytes gzipped.
+
+## Phase 4. Real walls and roofs (2027-01-01)
+
+- **One picture of wall parts** (`build_walls.py`, 17 kB with its relief): sliding and jalousie windows, bare block, blank and sheet walls, balconies, shutters, shopfronts, steel grids, glass. A rule gives each bay its part (`walls.ts`). Half the buildings have a blind side without windows, as in the photos.
+- **Four kinds of building:** house, shophouse, mid-rise, glass front. 4,808 buildings on main streets have shopfronts with plain signs, no real names.
+- **Roofs:** eaves, gables on L-shaped houses, a parapet round flat roofs, a set-back top floor from 5 storeys up. One slope is in the sun and the other is not.
+- **Calmer colours:** white, cream, beige and grey with one or two reds in 16, measured on Wikimedia Commons photos of Session Road, Harrison Road and Quezon Hill, 2022 to 2026 (named in `build_walls.py`). Teal, purple and yellow are gone from the centre. Its 39 parts wear the same wall parts as the houses.
+- **`/about`** says that the walls, windows, colours and shopfronts of ordinary buildings are illustrative.
+
+| Full, 1280 × 800 at 2 pixels a point | Phase 3 | New | New minus Phase 3, both page orders (ms) |
+|---|---|---|---|
+| Session Road, day | 8.5 | 8.8 | +0.3, +0.1 |
+| Session Road, night | 10.0 | 10.4 | +0.4, −0.2 |
+| Close up, day | 7.5 | 7.7 | +0.2, 0.0 |
+| Close up, night | 9.4 | 9.5 | +0.1, +0.3 |
+| Zoom 15.35, day | 8.8 | 9.1 | +0.3, −3.0 |
+| Zoom 15.35, night | 9.7 | 9.9 | +0.2, +0.2 |
+
+On light: 0.0 to +0.1 ms. **The phase's rule was "no frame slower": it is missed by 0.1 to 0.2 ms (about 2%) on full.** It was 0.2 to 0.4 before three savings: the centre's fronts are one plain material instead of three pictured ones, relief and rain streaks are not read where a bay is under 8 pixels, and the picture is sampled less finely at a slant. Session Road by day took 13.0 ms on this clock before Part 2, so the plan's own limits (section 5) are far off.
+
+| | Phase 3 | New | Limit |
+|---|---|---|---|
+| Plain map, first visit | 4.64 MB | 4.63 MB | |
+| Link to Session Road | 12.54 MB, 636 files | 12.52 MB, 635 files | 12.5 MB, 640 files |
+| of which our models of buildings and their small parts | 3.60 MB | 3.75 MB | |
+| Most draw calls and triangles in a street view, full | | 70 and 429,854 | 200 and 500,000 |
+| The same on light | | 70 and 292,185 | 120 and 300,000 |
+| 3D code, gzipped | 178,127 | 179,125 | 184,320 |
+
+**Checks:** unit 208, builder tests 7 (new), phone 25, all 6,619 model files valid, building twice gives the same files. Desktop browser: 140 passed, 1 skipped, 2 failed, both the tests' own fault and corrected, then passed. `walls.spec.ts` (new) looked from too far for the relief that is now skipped there. `deep-link.spec.ts` counted two tiles of far hills as the city's middle, 1 run in 6, on the Phase 3 build too; its limit moved one tile, it still fails on the live site (4 of 4) and passes 15 of 15 here.
+
+**Left as it is:** roof photos are blurry close up and don't always meet the roof's edge; that is the satellite photo's own sharpness and angle. **Not measured:** a weak laptop, and Windows. **Waits for the owner:** approval of the three streets beside their photos.

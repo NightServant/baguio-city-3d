@@ -43,5 +43,11 @@
    0.15659,
    0.10646
   ]
+ },
+ "walls": {
+  "url": "/models/textures/walls.9322bdd0.webp"
+ },
+ "relief": {
+  "url": "/models/textures/relief.61be8709.webp"
  }
 }

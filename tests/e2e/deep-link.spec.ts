@@ -14,9 +14,9 @@ test("a direct link opens near its place, not over the whole city", async ({ pag
   });
   const wide: string[] = [];
   const x = (lng: number, z: number) => Math.floor(((lng + 180) / 360) * 2 ** z);
-  page.on("request", (r) => { // photo tiles of the plain map's own middle, 3 tiles or more from the place
+  page.on("request", (r) => { // photo tiles of the plain map's own middle, 4 tiles or more from the place: 3 away can be the far hills behind it
     const t = /World_Imagery\/MapServer\/tile\/(\d+)\/\d+\/(\d+)/.exec(r.url());
-    if (t && +t[1] >= 15 && Math.abs(+t[2] - x(120.5925, +t[1])) <= 1 && Math.abs(+t[2] - x(place[0], +t[1])) >= 3) wide.push(r.url());
+    if (t && +t[1] >= 15 && Math.abs(+t[2] - x(120.5925, +t[1])) <= 1 && Math.abs(+t[2] - x(place[0], +t[1])) >= 4) wide.push(r.url());
   });
   await page.goto(`/map?focus=${place.join(",")}`);
   await expect(page.locator("[data-map-idle='true']")).toBeAttached({ timeout: 45_000 });

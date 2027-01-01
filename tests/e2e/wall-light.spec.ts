@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { findMap, lookAt } from "./find-map";
+import { broken, openScene, settle } from "./scene";
 
 // The light between the buildings (shadowPicture.ts wallLight): walls in another's shadow lose the sun, and narrow gaps
 // and the feet of walls lose some of the sky. Switched off and on in the running map, as only walls read its uniform.
@@ -40,43 +40,9 @@ const change = (page: Page) =>
     return { uniforms: found.size, darker: darker / (on.length / 4), lighter: lighter / (on.length / 4) };
   });
 
-/** The shaders that didn't compile. A live build says nothing of them: what they draw is just missing. */
-const broken = (page: Page) =>
-  page.evaluate(() => {
-    const gl = window.__map.getCanvas().getContext("webgl2")!;
-    const { programs } = (window as unknown as { __three: { info: { programs: { name: string; cacheKey: string; program: WebGLProgram }[] } } }).__three.info;
-    return { known: programs.length, broken: programs.filter((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map((p) => p.cacheKey.slice(-60)) };
-  });
-
-async function open(page: Page, quality: string) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __THREE_DEVTOOLS__: EventTarget; __three: unknown; __scene: unknown };
-    w.__THREE_DEVTOOLS__ = new EventTarget();
-    w.__THREE_DEVTOOLS__.addEventListener("observe", (e) => {
-      const seen = (e as CustomEvent).detail;
-      if (seen.isScene) w.__scene = seen;
-      else w.__three = seen;
-    });
-  });
-  await page.goto(`/map?quality=${quality}`);
-  await page.locator('[data-map-idle="true"]').waitFor({ timeout: 45_000 });
-  await findMap(page);
-  await lookAt(page, SESSION_ROAD, 17, 60, 30);
-  await settle(page);
-}
-const settle = (page: Page) =>
-  expect.poll(() => page.evaluate(async () => {
-    let frames = 0;
-    const count = () => frames++;
-    window.__map.on("render", count);
-    await new Promise((r) => setTimeout(r, 1_500));
-    window.__map.off("render", count);
-    return frames;
-  }), { message: "an idle map stops redrawing", timeout: 60_000 }).toBe(0);
-
 test("buildings shade each other by day, and keep only their dark gaps at night (full)", async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, "full");
+  await openScene(page, "full", SESSION_ROAD);
   const day = await change(page), shaders = await broken(page);
   expect(shaders.known).toBeGreaterThan(8);
   expect(shaders.broken).toEqual([]);
@@ -94,7 +60,7 @@ test("buildings shade each other by day, and keep only their dark gaps at night 
 
 test("narrow gaps are darker on light quality too", async ({ page }) => {
   test.setTimeout(120_000);
-  await open(page, "light");
+  await openScene(page, "light", SESSION_ROAD);
   const day = await change(page);
   console.log("light", JSON.stringify(day));
   expect((await broken(page)).broken).toEqual([]);

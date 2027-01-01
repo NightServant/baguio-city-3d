@@ -5,11 +5,11 @@
 """Where the Baguio parts kit (model/blender/kit.py) stands on ordinary buildings: ILLUSTRATIVE, never a survey. Every
 choice is seeded by the building's OSM id, and none falls on a landmark, a church, a school or a public building.
 - flat roofs: a parapet along every wall, and a water tank on one home in three;
-- gable roofs: a ridge cap and two gutters;
+- gable roofs: a ridge cap and two gutters, on each wing;
 - a door in the longest wall that faces a street within DOOR_REACH_M;
 - balconies on the upper storeys, every second bay, of the street walls of apartments and hotels, and of one other
   building of three storeys or more in three;
-- an awning along the street walls of shops;
+- an awning along the shopfronts of every second building that has one;
 - utility poles every 35 m along residential and tertiary roads, clear of doors, buildings and carriageways.
 Walls, roofs and floors are build_massing.py's own (same heights, same ground), so the parts meet them.
 A tile (z16, as the trees') is N records of RECORD: x and y in 1/80 m from the tile centre + 400 m, up in 1/20 m above
@@ -28,14 +28,13 @@ from shapely.geometry.polygon import orient
 from shapely.strtree import STRtree
 
 from build_flora import C, Z, named_glb
-from build_massing import EXAG, Ground, STOREY_M, footing, has_gable, height_m, prepare, slippy, tile_bounds
+from build_massing import EAVE_M, EXAG, SHOP_OUT_M, SHOPS, STOREY_M, VERGE_M, Ground, footing, gables, height_m, prepare, setback, shopfronts, slippy, tile_bounds
 from build_roads import DEFAULT_LANES, LANE_M, MIN_WIDTH
 from common import DATA, EXACT, LANDMARKS, OSM, ROOT
 
 PUBLIC = ROOT / "public" / "models" / "kit"
 BAY_M, STREET_M, DOOR_REACH_M, POLE_EVERY_M = 3.4, 16.0, 60.0, 35.0                   # ESTIMATEs but the bay
 RECORD = np.dtype([("x", "<u2"), ("y", "<u2"), ("z", "<u2"), ("part", "u1"), ("turn", "u1"), ("wide", "u1"), ("hue", "u1")])
-SHOPS = {"commercial", "retail", "supermarket", "kiosk"}
 HOMES = {"yes", "residential", "house", "apartments", "detached", "terrace", "dormitory", "hotel"}
 STAYS = {"apartments", "hotel", "dormitory"}
 PUBLIC_USE = {"place_of_worship", "school", "university", "college", "kindergarten", "hospital", "clinic", "townhall", "police",
@@ -64,11 +63,11 @@ def streets(fwd):
     return lines, np.array(half), kinds
 
 
-def place(kept, mean, lines):
+def place(kept, mean, lines, shops):
     """The buildings' parts: [name, x, y, up, heading, width, colour] in the model frame. `up` is on the stretched
-    ground; for a door or an awning it is metres above the ground at (x, y), resolved by the caller."""
+    ground; for a door it is metres above the ground at (x, y), resolved by the caller."""
     tree = STRtree(lines)
-    out, seated, walls = [], [], []
+    out, walls = [], []
     for b, (oid, tags, _, tm, dist) in enumerate(kept):
         kind = tags["building"]
         if (kind not in HOMES and kind not in SHOPS and kind != "office") or tags.get("amenity") in PUBLIC_USE or "historic" in tags:
@@ -77,34 +76,36 @@ def place(kept, mean, lines):
         high = height_m(tags, tm.area, dist, oid)
         floor, storeys = mean[b] * EXAG, int(round(high / STOREY_M))
         top, trim = floor + high, TRIM[seed % 4]
-        rect = tm.minimum_rotated_rectangle
-        fill = tm.area / max(rect.area, 1e-9)
+        roofs, upper = gables(tags, tm, high, dist), setback(tm.simplify(0.3), high)
         shape = tm.simplify(0.3)
         shape = orient(shape if shape.geom_type == "Polygon" else max(shape.geoms, key=lambda g: g.area), 1.0)
         ring = np.asarray(shape.exterior.coords)
-        if has_gable(tags, shape.area, fill, high, dist):
-            r = np.asarray(orient(rect, 1.0).exterior.coords)[:4]
-            if np.linalg.norm(r[1] - r[0]) < np.linalg.norm(r[2] - r[1]):
-                r = np.roll(r, -1, axis=0)                                              # r0 -> r1 is a long side
-            along = (r[1] - r[0]) / np.linalg.norm(r[1] - r[0])
-            n, long_, deep = np.array([along[1], -along[0]]), np.linalg.norm(r[1] - r[0]), np.linalg.norm(r[2] - r[1])
-            turn = math.atan2(-along[1], -along[0])
-            ridge = (r[1] + r[2]) / 2 - n * 0.2
-            out.append(("ridge_cap", *ridge, top + deep / 2 * math.tan(math.radians(18)) - 0.05, turn, long_ / BAY_M, trim))
-            out.append(("gutter", *r[1], top - 0.2, turn, long_ / BAY_M, 0))
-            out.append(("gutter", *r[3], top - 0.2, turn + math.pi, long_ / BAY_M, 0))
-        else:
-            for a, c in zip(ring[:-1], ring[1:]):
+        for r, rise, open_ in roofs:
+            along, across = r[1] - r[0], r[3] - r[0]
+            half = np.linalg.norm(across) / 2
+            long_, along, across = np.linalg.norm(along), along / np.linalg.norm(along), across / (2 * half)
+            turn, far_end = math.atan2(-along[1], -along[0]), (r[1] + r[2]) / 2 + along * VERGE_M
+            long_ += VERGE_M * (1 + open_)
+            out.append(("ridge_cap", *(far_end + across * 0.2), top + rise - 0.05, turn, long_ / BAY_M, trim))
+            low = top - 0.2 - EAVE_M * rise / half
+            out.append(("gutter", *(r[1] + along * VERGE_M - across * EAVE_M), low, turn, long_ / BAY_M, 0))
+            out.append(("gutter", *(r[3] - along * VERGE_M * open_ + across * EAVE_M), low, turn + math.pi, long_ / BAY_M, 0))
+        if not roofs:
+            edge = np.asarray(orient(upper, 1.0).exterior.coords) if upper is not None else None
+            walls_up = [(a, c, top if upper is None else top - STOREY_M) for a, c in zip(ring[:-1], ring[1:])]
+            walls_up += [(a, c, top) for a, c in zip(edge[:-1], edge[1:])] if edge is not None else []
+            for a, c, z in walls_up:
                 long_ = float(np.linalg.norm(c - a))
                 if long_ < 1.0:
                     continue
                 d = (c - a) / long_
-                out.append(("parapet_cap", *(c - np.array([d[1], -d[0]]) * 0.3), top, math.atan2(-d[1], -d[0]), long_ / BAY_M, trim))
-            if kind in HOMES and seed % 3 == 0 and not (room := shape.buffer(-1.8)).is_empty:
+                out.append(("parapet_cap", *(c - np.array([d[1], -d[0]]) * 0.3), z, math.atan2(-d[1], -d[0]), long_ / BAY_M, trim))
+            if kind in HOMES and seed % 3 == 0 and not (room := (shape if upper is None else upper).buffer(-1.8)).is_empty:
                 x, y = shapely.get_coordinates(room)[0]
                 turn = math.atan2(*(ring[1] - ring[0])[::-1])
                 out.append(("water_tank", x - 0.7 * (math.cos(turn) - math.sin(turn)), y - 0.7 * (math.sin(turn) + math.cos(turn)), top, turn, 1.0, TANK[seed // 7 % 3]))
-        walls += [(b, a, c, seed, storeys, floor, trim) for a, c in zip(ring[:-1], ring[1:]) if np.linalg.norm(c - a) >= 2.0]
+        rows = floor if b not in shops else shops[b][1] * EXAG            # the storeys' rows start at a shop's street
+        walls += [(b, a, c, seed, int((top - rows) // STOREY_M) - (upper is not None), rows, trim) for a, c in zip(ring[:-1], ring[1:]) if np.linalg.norm(c - a) >= 2.0]
     # which walls face a street: the nearest point of the nearest road lies ahead of the wall, near enough
     mids = np.array([(a + c) / 2 for _, a, c, *_ in walls])
     near = tree.nearest(shapely.points(mids))
@@ -123,17 +124,20 @@ def place(kept, mean, lines):
             fronts[b] = (long_, (a + c) / 2 + d * 0.5, turn)
         if reach[i] > STREET_M:
             continue
-        shop = "shop" in tags or tags["building"] in SHOPS
-        if shop and long_ >= BAY_M:
-            seated.append(("awning", *c, 2.6, turn, long_ / BAY_M, AWNING[seed % 3]))
         if storeys >= 2 and long_ >= 5.0 and (tags["building"] in STAYS or (storeys >= 3 and seed // 11 % 3 == 0)):
             bays = int(long_ // BAY_M)
             start = (long_ - bays * BAY_M) / 2
             for s in range(1, storeys):
                 for k in range(0, bays, 2):
                     out.append(("balcony", *(c - d * (start + k * BAY_M)), floor + s * STOREY_M - 0.2, turn, 1.0, trim))
-    doors = [("door", *p, 0.0, turn, 1.0, 0) for _, p, turn in fronts.values()]
-    return out, seated + doors, np.array([[x, y] for _, x, y, *_ in doors])
+    for b, (shopfront, street) in shops.items():
+        seed = zlib.crc32((kept[b][0] + "kit").encode())
+        for a, c in shopfront if seed % 2 else ():
+            long_ = float(np.linalg.norm(c - a))
+            d = (c - a) / long_
+            out.append(("awning", *(c + np.array([d[1], -d[0]]) * SHOP_OUT_M), street * EXAG + 2.05, math.atan2(-d[1], -d[0]), long_ / BAY_M, AWNING[seed // 2 % 3]))
+    doors = [("door", *p, 0.0, turn, 1.0, 0) for b, (_, p, turn) in fronts.items() if b not in shops]   # a shop's door is in its front
+    return out, doors, np.array([[x, y] for _, x, y, *_ in doors])
 
 
 def poles(lines, half, kinds, footprints, rings, doors):
@@ -164,7 +168,7 @@ def main():
     _, mean = footing(kept, ground)
     lines, half, kinds = streets(fwd)
     rings = [shapely.Polygon(np.column_stack(fwd.transform(*np.array(e["exclusion"]).T))) for e in json.loads(LANDMARKS.read_text()).values() if e["exclusion"]]
-    fixed, seated, doors = place(kept, mean, lines)
+    fixed, seated, doors = place(kept, mean, lines, shopfronts(kept, fwd, ground))
     seated += poles(lines, half, kinds, [k[3] for k in kept], rings, doors)
     corner = fwd.transform(EXACT[0::2], EXACT[1::2])
     seated = [r for r in seated if corner[0][0] < r[1] < corner[0][1] and corner[1][0] < r[2] < corner[1][1]]

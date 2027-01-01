@@ -39,8 +39,9 @@ export default function AboutPage() {
         </p>
         <p>
           <Text3D>The 3D buildings stand on those footprints.</Text3D> Their heights are estimated from each building’s type,
-          size and distance from the city centre: plausible massing, not measured heights. Balconies, tanks, awnings and other small parts on
-          ordinary buildings are illustrative. Their roofs, and the
+          size and distance from the city centre: plausible massing, not measured heights. The walls, windows, wall
+          colours, shopfronts, balconies, tanks and other small parts of ordinary buildings are illustrative, in the styles and colours
+          seen in photographs of the city. Their roofs, and the
           ground of the parks and streets, show the satellite photograph. Buildings and landmarks keep their real
           size; only the ground is drawn taller. The trees stand where ESA WorldCover maps tree cover, in the mix of
           species Baguio actually grows: Benguet pine, alder, eucalyptus, cypress, Norfolk pine, balete, and the

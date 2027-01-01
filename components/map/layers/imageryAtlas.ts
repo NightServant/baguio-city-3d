@@ -133,13 +133,16 @@ vec4 imagerySample(sampler2D t, vec4 xf, vec2 es) {
   if (xf.w < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
   return texture2D(t, uv);
 }
+vec3 toned(vec3 c) {
+  vec3 rgb = sRGBTransferOETF(vec4(c, 1.0)).rgb; // MapLibre tones the photograph's own values, not linear light
+  rgb += (dot(rgb, vec3(1.0 / 3.0)) - rgb) * uImgTone.y;
+  rgb = clamp(((rgb - 0.5) * uImgTone.z + 0.5) * uImgTone.x, 0.0, 1.0);
+  return sRGBTransferEOTF(vec4(rgb, 1.0)).rgb;
+}
 vec4 imageryAt(vec3 p) {
   vec4 c = imagerySample(uImg, uImgXf, p.xz);
   if (c.a < 0.99) c = imagerySample(uImg2, uImgXf2, p.xz);
-  vec3 rgb = sRGBTransferOETF(vec4(c.rgb, 1.0)).rgb; // MapLibre tones the photograph's own values, not linear light
-  rgb += (dot(rgb, vec3(1.0 / 3.0)) - rgb) * uImgTone.y;
-  rgb = clamp(((rgb - 0.5) * uImgTone.z + 0.5) * uImgTone.x, 0.0, 1.0);
-  return vec4(sRGBTransferEOTF(vec4(rgb, 1.0)).rgb, c.a);
+  return vec4(toned(c.rgb), c.a);
 }
 `;
 // Unlit and outside the tone curve, as the map's own imagery layer is drawn: finish.ts lays it over the lit colour.

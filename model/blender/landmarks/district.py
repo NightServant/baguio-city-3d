@@ -1,8 +1,8 @@
 """A district of detailed buildings (owner 2026-10-07: Session Road's "colorful apartments, fine-dining and fast food
 restaurants", and the city's hotels), from model/data/landmarks/<slug>/district.json (model/scripts/district_osm.py):
-- walls on each building's OSM outline, from below its lowest ground to its height (OSM's, else an ESTIMATE), in a
-  facade texture (model/scripts/district_textures.py: apartment, commercial or hotel bays) tinted by the building's
-  paint, a vertex colour, so every building shares three materials;
+- walls on each building's OSM outline, from below its lowest ground to its height (OSM's, else an ESTIMATE), with a
+  bay and a storey to each repeat of the UVs: the map dresses them with the city's wall parts (model/scripts/build_walls.py)
+  in the building's paint, a vertex colour, so every building shares one material;
 - on the street side: shopfronts on the ground storey, and above them the tenants' signs (the district's sign atlas:
   each name in its colours, plain lettering); balconies on flats and hotels; a hotel's name on a board on its parapet
   and a canopy over its entrance;
@@ -29,8 +29,8 @@ DIST = json.loads((D / "district.json").read_text())
 CELLS = json.loads((D / "signs.json").read_text())
 KEY = SLUG.replace("-", "_")
 BAY, STOREY, SHOP_H, PARAPET = 3.4, 3.2, 3.6, 0.9
-PAINT = [(236, 232, 222), (232, 220, 190), (230, 160, 130), (160, 208, 180), (150, 188, 222), (242, 212, 120),
-         (196, 112, 82), (190, 170, 212), (172, 192, 142), (242, 190, 150), (186, 186, 182), (96, 160, 160)]   # district_osm.PAINT
+PAINT = [(232, 230, 224), (224, 212, 186), (206, 192, 168), (190, 190, 186), (238, 234, 226), (232, 216, 172), (208, 208, 204), (228, 228, 226),
+         (216, 200, 176), (168, 84, 68), (172, 170, 164), (196, 208, 190), (236, 224, 196), (218, 186, 176), (190, 200, 210), (176, 62, 58)]   # district_osm.PAINT
 TRIM, RAIL, CANOPY = (240, 238, 232), (52, 54, 58), (246, 246, 242)
 TANKS = [(40, 96, 176), (34, 34, 36), (226, 226, 222)]                                             # plastic water tanks
 
@@ -68,8 +68,7 @@ def tinted(name, img):
     return mat
 
 
-FACADE = {k: tinted(f"MAT_{KEY}_facade_{k}", image(lm.ROOT / "model" / "data" / "district" / f"facade_{k}.png"))
-          for k in ("apartment", "commercial", "hotel")}
+FACADE = tinted(f"MAT_{KEY}_facade", image(lm.ROOT / "model" / "data" / "district" / "facade.png"))
 SHOP = lm.textured(f"MAT_{KEY}_shopfront", image(lm.ROOT / "model" / "data" / "district" / "shopfront.png"), lm.srgb(90, 98, 108), 0.4)
 SIGNS = lm.textured(f"MAT_{KEY}_signs", image(D / "signs.png"), lm.srgb(200, 60, 50), 0.6)
 PAINTED = tinted(f"MAT_{KEY}_paint", None)                  # trim, parapets, balconies, rails, tanks, canopies
@@ -118,8 +117,7 @@ class Batch:
         coll.objects.link(bpy.data.objects.new(name, me))
 
 
-B = {k: Batch(m) for k, m in [("apartment", FACADE["apartment"]), ("commercial", FACADE["commercial"]), ("hotel", FACADE["hotel"]),
-                               ("shop", SHOP), ("signs", SIGNS), ("paint", PAINTED), ("roof", ROOF)]}
+B = {k: Batch(m) for k, m in [("facade", FACADE), ("shop", SHOP), ("signs", SIGNS), ("paint", PAINTED), ("roof", ROOF)]}
 shade = lambda rgb, k: tuple(min(255, round(c * k)) for c in rgb)
 
 
@@ -165,7 +163,6 @@ for bi, b in enumerate(DIST["buildings"]):
     base = min(glow) - 1.0
     lowest = min(lowest, base)
     paint = PAINT[b["paint"] % len(PAINT)]
-    kind = b["kind"] if b["kind"] in FACADE else "commercial"
     shop = b.get("shopfront") and front
     for i in range(n_):
         a, c = np.array(ring[i]), np.array(ring[(i + 1) % n_])
@@ -180,10 +177,10 @@ for bi, b in enumerate(DIST["buildings"]):
             B["shop"].poly(quad(floor0, floor0 + SHOP_H), (255, 255, 255), [(0, 0), (nb, 0), (nb, 1), (0, 1)])
             v0, v1 = 0.0, (top - floor0 - SHOP_H) / STOREY
             if top > floor0 + SHOP_H + 0.5:
-                B[kind].poly(quad(floor0 + SHOP_H, top), paint, [(0, v0), (nb, v0), (nb, v1), (0, v1)])
+                B["facade"].poly(quad(floor0 + SHOP_H, top), paint, [(0, v0), (nb, v0), (nb, v1), (0, v1)])
         else:
             v0, v1 = (base - floor0) / STOREY, (top - floor0) / STOREY
-            B[kind].poly(quad(base, top), paint, [(0, v0), (nb, v0), (nb, v1), (0, v1)])
+            B["facade"].poly(quad(base, top), paint, [(0, v0), (nb, v0), (nb, v1), (0, v1)])
         B["paint"].poly(quad(top, top + PARAPET), shade(paint, 0.92))
         B["paint"].poly(list(reversed(quad(top, top + PARAPET))), shade(paint, 0.8))   # the parapet's inner face
     cap(ring, top)

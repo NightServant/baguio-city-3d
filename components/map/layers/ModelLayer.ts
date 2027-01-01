@@ -27,14 +27,15 @@ import { hold, letGo, placed, stacked } from "./pictureStack";
 import { litKind, litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
 import { NIGHT_PARS, placeNight, withNight } from "./night";
-import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, photographed, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
+import { imageryGround, isGroundMaterial, isRoof, photographed, placeImagery, setMaxAnisotropy, updateAtlas } from "./imageryAtlas";
 import { NOISE_PARS, withNoise } from "./surfaceNoise";
 import { water } from "./water";
 import { flag, wind } from "./wind";
 import { KIT_REACH, partCopies, type PartsIndex, type RecordTile } from "./kit";
 import { createShadowLayer, SHADOW_LAYER_ID } from "./ShadowLayer";
-import { CASTS, darken, ShadowPicture, withShade, withWallLight } from "./shadowPicture";
+import { CASTS, darken, ShadowPicture, withShade } from "./shadowPicture";
 import { isTornDown } from "./teardown";
+import { loadWalls, massingMaterial } from "./walls";
 
 const LAYER_ID = "model-3d";
 const INDEX_URL = "/models/landmarks/index.json";
@@ -159,8 +160,9 @@ let surfaceLoad: Promise<void> | null = null;
 function loadSurfaces(k: Kit, repaint: () => void) {
   surfaceLoad ??= fetch("/models/textures/index.json")
     .then((r) => (r.ok ? r.json() : null))
-    .then(async (idx: Record<SurfaceName, { url: string; metres: number; mean: number[] }> | null) => {
+    .then(async (idx: Record<SurfaceName | "walls" | "relief", { url: string; metres: number; mean: number[] }> | null) => {
       if (!idx) return;
+      const walls = loadWalls(k, idx, mapQuality() === "full").then(repaint);
       await Promise.all(SURFACES.map(async (n) => {
         const img = new Image();
         img.src = idx[n].url;
@@ -176,6 +178,7 @@ function loadSurfaces(k: Kit, repaint: () => void) {
       }));
       surfacesOn.value = 1;
       repaint();
+      await walls;
     })
     .catch(() => {});
   return surfaceLoad;
@@ -267,86 +270,6 @@ function roadMaterial(m: MeshStandardMaterial, k: Kit) {
       .replace("#include <normal_fragment_begin>", UP_NORMAL("pave"));
   };
   m.customProgramCacheKey = () => "road-surfaces";
-  m.needsUpdate = true;
-}
-
-// Massing detail drawn per pixel (model/scripts/build_massing.py): a vertex's RGB is its building's roof colour, and
-// its alpha packs the wall colour (index x 64) and the floor's height modulo a storey (6 bits). Walls get a window per
-// 3.4 m bay and 3.2 m storey, rows level from the floor; pitched roofs get corrugation ribs; both fade to their average
-// colour where a bay or rib is smaller than a pixel. Flat shading comes from the position's screen derivatives.
-const UP_PER_SOUTH_M = Math.tan((16.4023 * Math.PI) / 180) / 6371008.8; // modelTransform's vertical scale at ORIGIN, per metre
-const WALLS = ["#d6ccb6", "#c4c4be", "#e0d6aa", "#e8e4dc"]; // build_massing.WALLS (sRGB)
-// The ground's colour on the lowest storey, green by a lawn and grey by a road: from the city-wide photograph, whose pixels
-// are 9 m wide, as light that comes off the ground is soft.
-const BOUNCED = `
-  if (gHigh < 9.0) {
-    vec4 by = imagerySample(uImg2, uImgXf2, vPosM.xz + normal.xz * 5.0);
-    vec3 tint = mix(vec3(1.0), clamp(by.rgb / max(dot(by.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02), 0.5, 1.6), by.a * 0.4 * exp(-gHigh / 3.0));
-    reflectedLight.directDiffuse *= tint;
-    reflectedLight.indirectDiffuse *= tint;
-  }`;
-function massingMaterial(m: MeshStandardMaterial, k: Kit) {
-  const walls = WALLS.map((c) => new k.Color(c));
-  m.flatShading = true;
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWalls = { value: walls };
-    withImageryUniforms(sh);
-    withNoise(k, sh);
-    withNight(sh);
-    withWallLight(k, sh, BOUNCED);
-    sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uWalls[4];\n${IMAGERY_PARS}${NOISE_PARS}${NIGHT_PARS}`)
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-#ifdef USE_COLOR_ALPHA
-        {
-          vec3 nM = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); // from the camera: small, exact numbers up close
-          // the tile's own height above the sea: the scene's grows north by the metre's own change, 0.4 m at 6 km
-          float up = vPosM.y * (1.0 + vPosM.z * ${UP_PER_SOUTH_M.toExponential(4)});
-          float a = floor(vColor.a * 255.0 + 0.5);
-          float floorOff = mod(a, 64.0) / 64.0 * 3.2;
-          int wi = int(a / 64.0);
-          vec3 wall = wi == 0 ? uWalls[0] : wi == 1 ? uWalls[1] : wi == 2 ? uWalls[2] : uWalls[3];
-          // Baguio's houses come in every pastel: a per-building tint, hashed from its roof colour and floor offset
-          vec3 hv = fract(sin(vec3(dot(vColor.rgb, vec3(12.99, 78.23, 45.16)), dot(vColor.rgb, vec3(93.99, 67.35, 12.12)),
-                                   dot(vColor.rgb, vec3(43.33, 93.53, 43.10))) + floorOff * 7.13) * 43758.5453);
-          wall = mix(wall, wall * (0.8 + 0.4 * hv), 0.75);
-          vec2 t = normalize(vec2(-nM.z, nM.x) + 1e-6);
-          float u = dot(vPosL.xz, t);
-          if (abs(nM.y) < 0.5) {
-            vec2 c = vec2(u / 3.4, (up - floorOff) / 3.2); // the districts' bay (model/blender/landmarks/district.py)
-            vec2 f = fract(c);
-            // rain's streaks, strongest under the sills
-            wall *= 1.0 - 0.4 * noiseAt(vec2(u, up / 6.0), 2.0).r * mix(1.0, 0.5, step(0.297, f.y));
-            float win = step(abs(f.x - 0.5), 0.217) * step(0.297, f.y) * step(f.y, 0.734);
-            float frame = win * (1.0 - step(abs(f.x - 0.5), 0.19) * step(0.33, f.y) * step(f.y, 0.70));
-            // each window its own: glass tone, and some with drawn curtains
-            float hw = fract(sin(dot(floor(c), vec2(127.1, 311.7)) + dot(vColor.rgb, vec3(17.0, 31.0, 7.0))) * 43758.5453);
-            vec3 glass = vec3(0.30, 0.34, 0.40) * wall * (0.7 + 0.6 * hw);
-            glass = mix(glass, vec3(0.78, 0.72, 0.62) * wall, step(0.82, hw) * 0.55);
-            vec3 detail = mix(mix(wall, glass, win), wall * 1.06, frame);
-            float fade = clamp(2.0 - 4.0 * max(fwidth(c.x), fwidth(c.y)), 0.0, 1.0);
-            diffuseColor.rgb = mix(mix(wall, vec3(0.30, 0.34, 0.40) * wall, 0.18), detail, fade); // far: the average, steady
-            // a third of the rooms are lit, brighter towards the ceiling; far off the wall takes their mean (a pane is 0.14 of its bay),
-            // some houses more and some less
-            gGlass = mix(0.14, (win - frame) * step(hw, 0.82), fade);
-            totalEmissiveRadiance += uNight * mix(0.35 * 0.14 * (0.4 + 2.2 * hv.x * hv.x) * WINDOWS, (win - frame) * windowLight(fract(hw * 13.7), 0.35) * (0.6 + 0.8 * f.y), fade);
-          } else if (abs(nM.y) < 0.99) {
-            float r = u / 0.25;
-            float fade = clamp(2.0 - 4.0 * fwidth(r), 0.0, 1.0);
-            diffuseColor.rgb = vColor.rgb * mix(0.95, 0.9 + 0.1 * step(0.5, fract(r)), fade);
-          } else {
-            diffuseColor.rgb = vColor.rgb;
-          }
-          diffuseColor.a = 1.0;
-          // roofs show the satellite photograph (imageryAtlas.ts), as in Google Earth
-          ${IMAGERY_APPLY("step(0.5, abs(nM.y))")}
-        }
-#endif`,
-      );
-  };
-  m.customProgramCacheKey = () => "massing";
   m.needsUpdate = true;
 }
 
