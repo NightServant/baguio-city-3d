@@ -104,6 +104,7 @@ RENDER = (lin(214, 208, 196), lin(204, 198, 186), lin(220, 214, 202))
 # the far version keeps the flat tops of these, simplified within FAR_ERROR of the tile's size (about 0.3 m)
 FAR_KEEP = np.array([c[:3] for c in (ASPHALT, CONCRETE, PAVING, SETTS, EARTH, GRAVEL, HEX, BRICK, CONC, PLANTER)], np.uint8)
 FAR_ERROR = 0.001
+PACK_BYTES = 100 * 1024   # contract C6: no tile file is larger
 
 
 def far_tile(raw):
@@ -126,21 +127,31 @@ def far_tile(raw):
 
 
 def ship_far(tiles):
-    """Write the far versions beside the near ones and name them in `tiles` (the index's entries)."""
-    for old in PUBLIC.glob("far-*.glb"):
+    """Write the far versions beside the near ones, those of one zoom-15 square end to end in one file, as a street sees a
+    hundred of them (by zoom-16 square where that is over PACK_BYTES); and in `tiles` (the index's entries) each one's file and its place there."""
+    for old in PUBLIC.glob("far-*"):
         old.unlink()
-
-    def one(t):
-        data = far_tile(WORK / f"{t['id']}.glb")
-        if data is None:
-            return 0
-        t["far"] = hashlib.sha256(data).hexdigest()[:8]           # the app knows the rest of the name (ModelLayer.ts)
-        (PUBLIC / f"far-{t['id']}.{t['far']}.glb").write_bytes(data)
-        return len(data)
-
     with ThreadPoolExecutor(8) as pool:
-        sizes = [n for n in pool.map(one, tiles) if n]
-    print(f"far road tiles {len(sizes)}, bytes max {max(sizes):,}, total {sum(sizes):,}")
+        made = list(pool.map(lambda t: far_tile(WORK / f"{t['id']}.glb"), tiles))
+    packs = {}
+    def square(t, zoom):
+        z, x, y = map(int, t["id"].split("-"))
+        up = max(0, z - zoom)
+        return f"{z - up}-{x >> up}-{y >> up}"
+    for t, data in zip(tiles, made):
+        if data is not None:
+            packs.setdefault(square(t, 15), []).append((t, data))
+    for name in [n for n, parts in packs.items() if sum(len(d) for _, d in parts) > PACK_BYTES]:
+        for part in packs.pop(name):
+            packs.setdefault(square(part[0], 16), []).append(part)
+    for name, parts in packs.items():
+        data = b"".join(d for _, d in parts)   # each GLB says its own length
+        file = f"{name}.{hashlib.sha256(data).hexdigest()[:8]}.bin"
+        (PUBLIC / f"far-{file}").write_bytes(data)
+        for i, (t, _) in enumerate(parts):
+            t["far"] = f"{file}#{i}"   # the app knows the rest of the name (ModelLayer.ts)
+    sizes = [sum(len(d) for _, d in parts) for parts in packs.values()]
+    print(f"far road tiles {sum(map(len, packs.values()))} in {len(packs)} packs, bytes max {max(sizes):,}, total {sum(sizes):,}")
 
 
 def write_index(tiles):

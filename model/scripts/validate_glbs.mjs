@@ -19,8 +19,15 @@ let errors = 0;
 let files = 0;
 for (const dir of dirs) {
   if (!existsSync(dir)) continue;
-  for (const f of readdirSync(dir).filter((n) => n.endsWith(".glb")).sort()) {
-    const report = await validator.validateBytes(new Uint8Array(readFileSync(`${dir}/${f}`)), { uri: f, maxIssues: 50 });
+  const all = readdirSync(dir).sort().flatMap((f) => {
+    const b = readFileSync(`${dir}/${f}`);
+    if (f.endsWith(".glb")) return [[f, b]];
+    const parts = []; // a pack of far roads: GLBs end to end, each with its own length (build_roads.py ship_far)
+    if (f.startsWith("far-")) for (let at = 0, n; at < b.length; at += n) parts.push([`${f}#${parts.length}`, b.subarray(at, at + (n = b.readUInt32LE(at + 8)))]);
+    return parts;
+  });
+  for (const [f, bytes] of all) {
+    const report = await validator.validateBytes(new Uint8Array(bytes), { uri: f, maxIssues: 50 });
     const { numErrors: n, numWarnings: w } = report.issues;
     errors += n;
     files++;

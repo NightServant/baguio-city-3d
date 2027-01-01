@@ -53,7 +53,7 @@ async function worker() {
   let loading = 0;
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  const ours = (r) => /\/models\/|arcgisonline|elevation-tiles|openfreemap/.test(r.url());
+  const ours = (r) => /\/models\/|arcgisonline|elevation-tiles|\/terrain\/|openfreemap/.test(r.url());
   page.on("request", (r) => { if (ours(r)) loading++; });
   for (const ev of ["requestfinished", "requestfailed"]) page.on(ev, (r) => { if (ours(r)) loading--; });
 

@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
       // 3D model files (GLBs, flora tiles, surface scans) are content-hashed, so they never change (contract C4); their
       // indexes do.
       { source: "/models/:file(.*\\.(?:glb|bin|webp))", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/terrain/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }, // versioned (build_terrain.py)
       { source: "/models/:dir/index.json", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
       { source: "/:path*", headers: securityHeaders },
     ];

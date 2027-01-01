@@ -5,7 +5,7 @@
 //   ?dest=<slug>    → open the destination sheet + easeTo its coords
 //   ?route=<code>   → activate the route + open the transit panel
 //   ?venue=<slug>   → resolve the slug, easeTo, drop a name popup
-//   ?focus=<lng,lat>→ flyTo the coordinate (validated to the Baguio window)
+//   ?focus=<lng,lat>→ easeTo the coordinate (validated to the Baguio window)
 // Invalid or unknown params are ignored silently — no crash, no error UI.
 //
 // Mounted inside a <Suspense> boundary (useSearchParams) so /map stays
@@ -44,6 +44,15 @@ function whenSettled(map: MapLibreMap, move: () => void) {
   setTimeout(go, 10_000);
 }
 
+// Until then the map opens over the place itself, so the city isn't loaded first only to be left again, and then tilts up
+// to its usual view: that asks for hardly any tile it doesn't have.
+const TILT_IN_DEG = 15;
+function goTo(map: MapLibreMap, center: [number, number], zoom: number, ms: number) {
+  const pitch = map.getPitch(); // 0 on phones, whose map stays flat
+  if (!map.loaded()) map.jumpTo({ center, zoom, pitch: Math.max(0, pitch - TILT_IN_DEG) });
+  whenSettled(map, () => map.easeTo({ center, zoom, pitch, duration: motionDuration(ms), essential: true }));
+}
+
 export function DeepLink() {
   const params = useSearchParams();
   const map = useMapStore((s) => s.map);
@@ -70,7 +79,7 @@ export function DeepLink() {
         .then((f) => {
           const c = f?.geometry?.coordinates;
           if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
-            whenSettled(map, () => map.easeTo({ center: [c[0], c[1]], zoom: 15.5, duration: motionDuration(1600), essential: true }));
+            goTo(map, [c[0], c[1]], 15.5, 1600);
           }
         })
         .catch(() => {});
@@ -84,7 +93,7 @@ export function DeepLink() {
           const v = data?.items?.[0];
           if (!v || !Number.isFinite(v.lng) || !Number.isFinite(v.lat)) return;
           const center: [number, number] = [v.lng, v.lat];
-          whenSettled(map, () => map.easeTo({ center, zoom: 16, duration: motionDuration(1800), essential: true }));
+          goTo(map, center, 16, 1800);
           const { Popup } = await import("@/lib/map/maplibre");
           new Popup({ closeButton: true, offset: 12 })
             .setLngLat(center)
@@ -97,7 +106,7 @@ export function DeepLink() {
       const lng = Number(lngRaw);
       const lat = Number(latRaw);
       if (Number.isFinite(lng) && Number.isFinite(lat) && inServiceArea(lng, lat)) {
-        whenSettled(map, () => map.flyTo({ center: [lng, lat], zoom: 16, duration: motionDuration(2000), essential: true }));
+        goTo(map, [lng, lat], 16, 2000);
       }
     }
 

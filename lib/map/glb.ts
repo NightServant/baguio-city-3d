@@ -41,6 +41,14 @@ export function glbJson(buf: ArrayBuffer): Gltf {
 const ARRAYS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5126: Float32Array } as const;
 const SIZE: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
+/** One of the GLB files laid end to end in a pack (build_roads.py ship_far): each says its own length. */
+export function glbIn(pack: Uint8Array, place: number): ArrayBuffer {
+  const view = new DataView(pack.buffer, pack.byteOffset), length = (at: number) => view.getUint32(at + 8, true);
+  let at = 0;
+  for (; place; place--) at += length(at);
+  return new Uint8Array(pack.subarray(at, at + length(at))).buffer;
+}
+
 export async function readGlb(kit: ThreeKit, buf: ArrayBuffer): Promise<Part[]> {
   await kit.MeshoptDecoder.ready;
   const g = glbJson(buf);

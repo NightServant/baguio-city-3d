@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { glbIn } from "@/lib/map/glb";
 
 // Contract C6: per-file landmark budgets, measured on the raw file (stricter than over the wire).
 const DIR = "public/models/landmarks";
@@ -38,9 +39,18 @@ it("every road tile in the index exists, fits 100 KiB, and nothing else is shipp
   if (!existsSync(`${D}/index.json`)) return;
   const { tiles } = JSON.parse(readFileSync(`${D}/index.json`, "utf8")) as { tiles: { id: string; url: string; far?: string }[] };
   for (const { url } of tiles) expect(readFileSync(`public${url}`).length, url).toBeLessThanOrEqual(100 * KiB);
-  const far = tiles.filter((t) => t.far).map((t) => `far-${t.id}.${t.far}.glb`);
-  for (const f of far) expect(readFileSync(`${D}/${f}`).length, f).toBeLessThanOrEqual(10 * KiB); // or it saves nothing
-  const listed = new Set([...tiles.map((t) => t.url.split("/").pop()), ...far]);
+  // the far versions come packed by square, so a street asks for a few files and not a hundred
+  const packs = new Map<string, number>();
+  for (const { id, far } of tiles) if (far) {
+    const [file, place] = far.split("#"), pack = readFileSync(`${D}/far-${file}`), [z, x, y] = id.split("-").map(Number), [pz, px, py] = file.split(/[-.]/).map(Number);
+    expect([px, py], `${id} lies in ${file}`).toEqual([x >> (z - pz), y >> (z - pz)]);
+    const glb = Buffer.from(glbIn(pack, +place));
+    expect(glb.length, far).toBeLessThanOrEqual(10 * KiB); // or it saves nothing
+    expect(glbJson(glb).meshes.length, far).toBeGreaterThan(0);
+    packs.set(`far-${file}`, pack.length);
+  }
+  for (const [f, bytes] of packs) expect(bytes, f).toBeLessThanOrEqual(100 * KiB);
+  const listed = new Set([...tiles.map((t) => t.url.split("/").pop()), ...packs.keys()]);
   expect(readdirSync(D).filter((f) => f !== "index.json" && !listed.has(f)), "orphan files").toEqual([]);
 });
 

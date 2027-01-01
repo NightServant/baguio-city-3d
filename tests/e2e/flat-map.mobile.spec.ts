@@ -47,7 +47,7 @@ for (const [name, viewport] of [["upright", { width: 412, height: 839 }], ["on i
     test.use({ viewport });
     test("the map is flat, north-up, and loads no terrain, models or three.js", async ({ page }) => {
       const heavy: string[] = [];
-      page.on("request", (r) => { if (/elevation-tiles|\/models\/|\/api\/geo\/terrain/.test(r.url())) heavy.push(r.url()); });
+      page.on("request", (r) => { if (/elevation-tiles|\/terrain\/|\/models\/|\/api\/geo\/terrain/.test(r.url())) heavy.push(r.url()); });
       page.on("response", async (r) => {
         if (!r.url().split("?")[0].endsWith(".js")) return;
         const body = await r.body().catch(() => null);
@@ -68,7 +68,7 @@ for (const [name, viewport] of [["upright", { width: 412, height: 839 }], ["on i
 
 test("the homepage's demo map is flat too", async ({ page }) => {
   const dem: string[] = [];
-  page.on("request", (r) => { if (r.url().includes("elevation-tiles")) dem.push(r.url()); });
+  page.on("request", (r) => { if (/elevation-tiles|\/terrain\//.test(r.url())) dem.push(r.url()); });
   await page.goto("/");
   await page.locator("#how-it-works figure").scrollIntoViewIfNeeded();
   await expect(page.locator("#how-it-works .maplibregl-canvas")).toBeAttached({ timeout: 30_000 });

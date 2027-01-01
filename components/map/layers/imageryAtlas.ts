@@ -35,19 +35,24 @@ export const setMaxAnisotropy = (n: number) => (maxAnisotropy = Math.min(mapQual
 let atlas: Atlas | null = null, coming: Atlas | null = null; // what the models show, and what is being fetched for where the view is now
 let city: Atlas | null = null;
 
-/** Re-centre the texture on the view when the view has moved over a tile from its centre or changed zoom level. */
-export function updateAtlas(kit: ThreeKit, lng: number, lat: number, zoom: number, repaint: () => void) {
+/** Whether there is a photograph for the models yet: until then a lawn would show as a flat green sheet. */
+export const photographed = () => !!(imageryUniforms.uImg.value ?? imageryUniforms.uImg2.value);
+
+/** Re-centre the texture on the view when the view has moved over a tile from its centre or changed zoom level. Not `near`:
+ *  the houses are so small that the city-wide texture is sharp enough. */
+export function updateAtlas(kit: ThreeKit, lng: number, lat: number, zoom: number, near: boolean, repaint: () => void) {
   const small = Math.min(window.screen.width, window.screen.height) < 700;
   const n = small ? 4 : 8;
   city ??= build(kit, small ? 13 : 14, ORIGIN.lng, ORIGIN.lat, n, (a) => {
     imageryUniforms.uImg2.value = a.tex;
     repaint();
   });
+  if (!near) return;
   // one zoom finer than the view on full (sharper roofs), never past the photographs (sources.ts)
   const z = Math.max(12, Math.min(IMAGERY_SOURCE.maxzoom, Math.round(zoom) + (small || mapQuality() !== "full" ? 0 : 1)));
   const cx = Math.floor(mercX(lng) * 2 ** z), cy = Math.floor(mercY(lat) * 2 ** z);
-  const near = (a: Atlas | null) => a && a.z === z && Math.abs(cx - a.x0 - n / 2) <= 1 && Math.abs(cy - a.y0 - n / 2) <= 1;
-  if (near(coming ?? atlas)) return;
+  const fits = (a: Atlas | null) => a && a.z === z && Math.abs(cx - a.x0 - n / 2) <= 1 && Math.abs(cy - a.y0 - n / 2) <= 1;
+  if (fits(coming ?? atlas)) return;
   // the roofs keep the picture they have until the next one is there
   coming = build(kit, z, lng, lat, n, (a) => {
     if (a === coming) {

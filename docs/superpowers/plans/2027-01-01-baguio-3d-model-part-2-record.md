@@ -31,3 +31,28 @@ On light (1536 × 864 at 1.25): Session Road by day 7.5 → 6.6 ms, 128 → 72 c
 **Limits:** 3D code 176,963 of 184,320 bytes gzipped. Unit 206, desktop browser 134 passed and 1 skipped, phone 25.
 
 **Not measured:** a real weak laptop, and Windows.
+
+## Phase 0. Names and measuring (2027-01-01)
+
+- **Place names stand in front of the city.** The models' layer moved under the first name layer. In a test view at Session Road the names keep 78% of their pixels, before it was 21% (`names.spec.ts`).
+- **An open jeepney route lets the map rest.** Its marching dashes redrew the map for good and repainted about ten ground tiles each time. They are gone; the line is solid, and from zoom 15 a row of beads shows it over the 3D streets (`route-line.spec.ts`).
+- **Two measuring scripts:** `model/scripts/first_visit.mjs` (what a first visit downloads, by kind) and `model/scripts/frame_compare.mjs` (two builds in turns in one browser).
+
+## Phase 1. Faster start (2027-01-01)
+
+| First visit, full, 1440 × 900 | Live | Target | New |
+|---|---|---|---|
+| The plain map | 6.39 MB, 292 files | 4.9 MB, 230 files | 4.63 MB, 218 files |
+| Link to Session Road | 15.15 MB, 857 files | 12.5 MB, 640 files | 12.27 MB, 628 files |
+| Homepage | 0.65 MB, 35 files | no worse | 0.66 MB, 31 or 32 files |
+
+Three runs of the new build gave the same sizes.
+
+**What changed**
+- **The hills come from our own site** (`build_terrain.py`, 385 tiles, 15 MB in the repository): the same heights from the same source, in steps of 1/8 m near the ground and 1/2 m in the far zooms, as WebP. A tile of the city weighs 43 kB instead of 121. Outside our area the original host is still asked. On the map a height differs by 8 cm at most.
+- **A direct link opens over its place.** It used to load the whole city first and fly there. Now it opens 15 degrees flatter and tilts in (`deep-link.spec.ts`).
+- **The models' sharp photo is fetched from zoom 15 only,** where the roofs are large enough to show it.
+- **The far roads come in packs:** 580 files for 2,877 tiles. Session Road asks for 14 instead of 127. No file is over 100 KiB.
+- **A park's lawns wait for their photo.** With the faster start they arrived before it and lay there as flat green sheets for a second.
+
+**Checks:** unit 208. Desktop browser 133 passed, 1 skipped, 4 failed: two because my build lacked the suite's test address (passed once it had it), two because `shadows.spec.ts` still asked for the layer order from before Phase 0 (corrected, passed). Phone 25. All 6,619 model files valid. Plants stand 0.03 m (median) from the drawn ground, 0.46 m at the 95th percentile, limit 0.5.

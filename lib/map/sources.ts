@@ -1,6 +1,7 @@
 // The map's basemap styles and terrain/DEM setup — shared by MapView and the
 // homepage demo map so both draw the same styles and relief.
 import type { Map as MapLibreMap, RasterSourceSpecification } from "maplibre-gl";
+import { path, tiles } from "./terrainTiles.json";
 
 // Keyless basemap style (OpenFreeMap "Liberty"). No token required.
 export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
@@ -39,8 +40,19 @@ export const TERRAIN_EXAGGERATION = 1.35;
 /** Squares along a ground tile's side. */
 export const GROUND_GRID = 64;
 
+/** Our lighter copy of an AWS terrain tile (model/scripts/build_terrain.py), or null where we have none. */
+export function ownTerrain(url: string): string | null {
+  const [, z, x, y] = (/\/terrarium\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(url) ?? []).map(Number);
+  const box = (tiles as Record<string, number[]>)[z];
+  return box && x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3] ? `${path}/${z}/${x}/${y}.webp` : null;
+}
+
 export function applyTerrain(m: MapLibreMap, exaggeration = TERRAIN_EXAGGERATION) {
   if (!m.getSource(DEM_SOURCE)) {
+    m.setTransformRequest((url) => {
+      const own = ownTerrain(url);
+      return own ? { url: location.origin + own } : undefined;
+    });
     // AWS Open Data Terrain Tiles (Terrarium encoding) — free, keyless.
     m.addSource(DEM_SOURCE, {
       type: "raster-dem",

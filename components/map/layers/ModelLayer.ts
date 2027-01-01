@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import type { CustomLayerInterface, Map as MapLibreMap } from "maplibre-gl";
 import type { BufferGeometry, Camera, DirectionalLight, Group, HemisphereLight, InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, Scene, Texture, WebGLRenderer } from "three";
 import { Batch } from "@/lib/map/batch";
-import { readGlb, type Part, type PartMaterial } from "@/lib/map/glb";
+import { glbIn, readGlb, type Part, type PartMaterial } from "@/lib/map/glb";
 import { landmarksInReach } from "@/lib/map/landmarks";
 import { pictureArea } from "@/lib/map/shadow";
 import { cameraReach, seesBuildings, seesDetail } from "@/lib/map/lod";
@@ -27,7 +27,7 @@ import { hold, letGo, placed, stacked } from "./pictureStack";
 import { litKind, litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
 import { NIGHT_PARS, placeNight, withNight } from "./night";
-import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
+import { IMAGERY_APPLY, IMAGERY_PARS, imageryGround, isGroundMaterial, isRoof, photographed, placeImagery, setMaxAnisotropy, updateAtlas, withImageryUniforms } from "./imageryAtlas";
 import { NOISE_PARS, withNoise } from "./surfaceNoise";
 import { water } from "./water";
 import { flag, wind } from "./wind";
@@ -58,7 +58,7 @@ const FAR_REACH_M = 1_700;
 const BASEMAP_BUILDINGS = "building-3d";
 
 interface LandmarkEntry { slug: string; lng: number; lat: number; url: string; rotationDeg: number; altitudeM: number }
-interface TileEntry { id: string; anchor: [number, number]; bbox: [number, number, number, number]; url: string; far?: string } // far: the hash of its far version (build_roads.py far_tile)
+interface TileEntry { id: string; anchor: [number, number]; bbox: [number, number, number, number]; url: string; far?: string } // far: the pack with its far version and the place in it (build_roads.py ship_far)
 interface TileIndex { near: TileEntry[]; far: TileEntry[] }
 // build_flora.py: tiles are [x, y, count, lowest ground, file] at zoom z; species are [archetype, r, g, b] (sRGB)
 interface FloraIndex {
@@ -339,7 +339,7 @@ function massingMaterial(m: MeshStandardMaterial, k: Kit) {
   m.needsUpdate = true;
 }
 
-const farUrl = (t: TileEntry) => `/models/roads/far-${t.id}.${t.far}.glb`;
+const farUrl = (t: TileEntry) => `/models/roads/far-${t.far}`;
 
 /** Where the camera stands from the point the map looks at: metres up, and metres east and north from it to that point. */
 function lensOf(map: MapLibreMap) {
@@ -549,8 +549,8 @@ const loading = new Map<string, Promise<Part[] | null>>();
 function load(k: Kit, url: string) {
   let p = loading.get(url);
   if (!p) {
-    p = fetch(url)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    const [file, place] = url.split("#"); // a place: one of a pack's
+    p = (place ? loadRecords(file).then((b) => glbIn(b!, +place)) : fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))))
       .then((b) => readGlb(k, b))
       .catch(() => null)
       .finally(() => loading.delete(url));
@@ -577,8 +577,8 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
   const back = new k.Matrix4();
   const report = reportsLoad();
   // A new kind of surface is compiled beside the drawing and shown once it is ready, not waited for: on Windows each can take
-  // the better part of a second.
-  const met = new WeakSet<Material>(), compiling = new Set<Material>(), held = new Set<Mesh>();
+  // the better part of a second. So is the ground of a park, until the photograph on it has arrived.
+  const met = new WeakSet<Material>(), compiling = new Set<Material>();
   const ready = (r: WebGLRenderer, m: Material) => (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() ?? true;
   function warm(r: WebGLRenderer) {
     for (const m of compiling) if (ready(r, m)) compiling.delete(m);
@@ -590,10 +590,8 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
         r.compile(mesh, camera, w.scene);
         if (!ready(r, m)) compiling.add(m);
       }
-      if (compiling.has(m)) {
-        mesh.layers.disable(0);
-        held.add(mesh);
-      } else if (held.delete(mesh)) mesh.layers.enable(0);
+      if (compiling.has(m) || (!photographed() && isGroundMaterial(m.name) && !isRoof(m.name))) mesh.layers.disable(0);
+      else mesh.layers.enable(0);
     });
     if (compiling.size) map.triggerRepaint();
   }
@@ -927,7 +925,7 @@ export function useModelLayer(map: MapLibreMap) {
       });
       void loadKit().then((k) => {
         if (cancelled) return;
-        updateAtlas(k, c.lng, c.lat, map.getZoom(), () => map.triggerRepaint());
+        updateAtlas(k, c.lng, c.lat, map.getZoom(), near !== null, () => map.triggerRepaint());
         if (near) void loadSurfaces(k, () => map.triggerRepaint());
         void refreshFlora(k);
         void refreshParts(k);
@@ -972,7 +970,7 @@ export function useModelLayer(map: MapLibreMap) {
         choosePhoto(map);
         void update();
       });
-      void update();
+      if (!map.isMoving()) void update(); // a direct link tilts in now: its end asks for the models of the view it stops at
       map.on("moveend", update);
     });
     const unsubscribe = useMapStore.subscribe((s, prev) => {

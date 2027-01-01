@@ -62,8 +62,7 @@ for (const quality of ["full", "light"])
       const ids = window.__map.getLayersOrder(), first = ids.find((id) => window.__map.getLayer(id)?.type === "symbol" && window.__map.getLayoutProperty(id, "visibility") !== "none");
       return { shadows: ids.indexOf("model-shadows"), names: ids.indexOf(first!), models: ids.indexOf("model-3d") };
     });
-    expect(order.shadows).toBe(order.names - 1);
-    expect(order.models).toBeGreaterThan(order.names);
+    expect(order, "shadows, then the models, then the names").toEqual({ shadows: order.names - 2, models: order.names - 1, names: order.names });
     const change = await ground(page);
     console.log(quality, JSON.stringify(change));
     expect(change.darker).toBeGreaterThan(0.03);
