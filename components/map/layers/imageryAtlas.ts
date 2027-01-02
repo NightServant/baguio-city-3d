@@ -17,13 +17,13 @@ const mercY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) 
 
 // Shared by every patched material: the texture, then (set every frame, placeImagery) the scene's origin in the texture
 // (u, v), texture units per metre and whether a texture exists; and the imagery tone (brightness, then the saturation
-// and contrast factors of MapLibre's raster shader).
+// and contrast factors of MapLibre's raster shader, and what black becomes).
 export const imageryUniforms = {
   uImg: { value: null as CanvasTexture | null },
   uImgXf: { value: [0, 0, 0, 0] },
   uImg2: { value: null as CanvasTexture | null }, // the coarse, city-wide texture, and its placement
   uImgXf2: { value: [0, 0, 0, 0] },
-  uImgTone: { value: [1, 0, 1] },
+  uImgTone: { value: [1, 0, 1, 0] },
 };
 
 const SEND_EVERY_MS = 1_500;
@@ -115,8 +115,8 @@ const placement = (a: Atlas | null) => {
 
 /** Once per frame, before the models are drawn. */
 export function placeImagery(night: boolean) {
-  const { brightness, saturation: s, contrast: c } = night ? IMAGERY_TONE.night : IMAGERY_TONE.day;
-  imageryUniforms.uImgTone.value = [brightness, s > 0 ? 1 - 1 / (1.001 - s) : -s, c > 0 ? 1 / (1 - c) : 1 + c];
+  const { low, brightness, saturation: s, contrast: c } = night ? IMAGERY_TONE.night : IMAGERY_TONE.day;
+  imageryUniforms.uImgTone.value = [brightness, s > 0 ? 1 - 1 / (1.001 - s) : -s, c > 0 ? 1 / (1 - c) : 1 + c, low];
   imageryUniforms.uImgXf.value = placement(atlas);
   imageryUniforms.uImgXf2.value = placement(city);
 }
@@ -127,7 +127,7 @@ uniform sampler2D uImg;
 uniform vec4 uImgXf;
 uniform sampler2D uImg2;
 uniform vec4 uImgXf2;
-uniform vec3 uImgTone;
+uniform vec4 uImgTone;
 vec4 imagerySample(sampler2D t, vec4 xf, vec2 es) {
   vec2 uv = xf.xy + es * xf.z;
   if (xf.w < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0);
@@ -136,7 +136,7 @@ vec4 imagerySample(sampler2D t, vec4 xf, vec2 es) {
 vec3 toned(vec3 c) {
   vec3 rgb = sRGBTransferOETF(vec4(c, 1.0)).rgb; // MapLibre tones the photograph's own values, not linear light
   rgb += (dot(rgb, vec3(1.0 / 3.0)) - rgb) * uImgTone.y;
-  rgb = clamp(((rgb - 0.5) * uImgTone.z + 0.5) * uImgTone.x, 0.0, 1.0);
+  rgb = clamp(mix(uImgTone.www, uImgTone.xxx, (rgb - 0.5) * uImgTone.z + 0.5), 0.0, 1.0);
   return sRGBTransferEOTF(vec4(rgb, 1.0)).rgb;
 }
 vec4 imageryAt(vec3 p) {

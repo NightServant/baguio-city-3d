@@ -15,7 +15,8 @@ import { IMAGERY_HD_ID, IMAGERY_HD_MINZOOM, IMAGERY_HD_SOURCE, IMAGERY_ID, IMAGE
 
 interface Palette {
   background: string; // under the imagery while its tiles load
-  brightness: number; // imagery
+  low: number; // imagery
+  brightness: number;
   saturation: number;
   contrast: number;
   label: string;
@@ -81,6 +82,7 @@ function writesFor(layer: LayerSpecification, p: Palette): Write[] {
   const hide: Write[] = [["layout", "visibility", "none"]];
   if (id === IMAGERY_ID || id === IMAGERY_HD_ID) {
     return [
+      ["paint", "raster-brightness-min", p.low],
       ["paint", "raster-brightness-max", p.brightness],
       ["paint", "raster-saturation", p.saturation],
       ["paint", "raster-contrast", p.contrast],

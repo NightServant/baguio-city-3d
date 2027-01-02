@@ -109,3 +109,27 @@ On light: 0.0 to +0.1 ms. **The phase's rule was "no frame slower": it is missed
 **Checks:** unit 208, builder tests 7 (new), phone 25, all 6,619 model files valid, building twice gives the same files. Desktop browser: 140 passed, 1 skipped, 2 failed, both the tests' own fault and corrected, then passed. `walls.spec.ts` (new) looked from too far for the relief that is now skipped there. `deep-link.spec.ts` counted two tiles of far hills as the city's middle, 1 run in 6, on the Phase 3 build too; its limit moved one tile, it still fails on the live site (4 of 4) and passes 15 of 15 here.
 
 **Left as it is:** roof photos are blurry close up and don't always meet the roof's edge; that is the satellite photo's own sharpness and angle. **Not measured:** a weak laptop, and Windows. **Waits for the owner:** approval of the three streets beside their photos.
+
+## Phase 5. Baguio air (2027-01-02)
+
+- **Mist** lies where the land says: on ground 25 m or more below the average within about 1.5 km (`build_mist.py`, 3.7 kB, from the map's own height tiles). That is the La Trinidad valley, the Kennon canyon and the eastern gorges, 3% of the square, none over the centre. One sheet follows the valley floors (`air.ts`), not a few dozen: it has no edges where sheets would cross, and is one draw call of 1,900 triangles. Its thickness is worked out along the line of sight and bent by our own noise.
+- **The mist is also the "thicker low down" part of the haze.** MapLibre's fog knows distance, not height, and a second fog over the whole ground would cost a full-screen pass. The sheet covers ground and houses alike, and is on light quality too, standing still.
+- **Haze toward the sun:** warm within 90 degrees of the photo's sun, blue elsewhere, the same colours on ground and models. It costs nothing: the sky's own colours change in 12 steps as the map turns.
+- **Sky:** thin clouds and a soft glow on the sun's side, full quality only, drawn only while the upper edge of the picture looks over the ridges.
+- **Drift:** only in frames that are drawn anyway, and never on light or for someone who asked for less motion. A map left alone still draws nothing.
+- **One curve:** black becomes a dark grey (5% by day, 2% at night) on the photo and on the models' own colours alike, with a little less colour in the photo.
+- **Lamps:** streets with old orange lamps and streets with new white ones, a third orange (ESTIMATE; no data says which). Their colour no longer depends on one constant for all.
+- **`/about`** says that lamps, clouds and mist are illustrative.
+
+| 1280 × 800 at 2 pixels a point | New minus Phase 4 in ms, full, both page orders | On light |
+|---|---|---|
+| Session Road, day / night | −2.1, 0.0 / −0.2, +0.4 | 0.0 / +0.2 |
+| Close up, day / night | −0.3, +1.1 / 0.0, +0.3 | +0.2 / +0.1 |
+| Zoom 15.35, day / night | −1.1, +0.1 / −0.2, −2.1 | +0.1 / −0.1 |
+| La Trinidad valley, day / night | −0.2, +0.2 / 0.0, −1.1 | +0.1 / +0.5 |
+| Skyline, day / night | −1.1, −0.5 / −0.1, −0.2 | +0.1 / +0.1 |
+
+The single readings of more than 1 ms, in both directions, are the page order; the middle of the 30 readings is +0.1 ms. The limit was 1.0. 3D code 180,558 of 184,320 bytes gzipped (+1,433).
+**Checks:** unit 214, builder tests of the mist 3 (new), phone 25, the mist file is the same when built twice. Desktop browser: 144 passed, 1 skipped, 1 out of time (`street-budget.spec.ts`, while another measurement ran beside it); alone it passes. `air.spec.ts` (new): mist is there on full and light, the sky is drawn only when in view, nothing drifts on light or with less motion, every shader links. Most in a street view: 71 draw calls and 431,754 triangles on full, 71 and 294,085 on light.
+
+**Waits for the owner:** whether the first view, the valley and the night look right.

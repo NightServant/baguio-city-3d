@@ -22,11 +22,12 @@ import { useMapStore } from "@/stores/useMapStore";
 import { choosePhoto } from "../basemapTheme";
 import { finishMaterial, placeEye, placeHaze, placeMarks } from "./finish";
 import { createGlow } from "./glow";
+import { Air } from "./air";
 import { Lamps, lampsIn } from "./lamps";
 import { hold, letGo, placed, stacked } from "./pictureStack";
 import { litKind, litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
-import { NIGHT_PARS, placeNight, withNight } from "./night";
+import { LAMP_AGE, NIGHT_PARS, placeNight, withNight } from "./night";
 import { imageryGround, isGroundMaterial, isRoof, photographed, placeImagery, setMaxAnisotropy, updateAtlas } from "./imageryAtlas";
 import { NOISE_PARS, withNoise } from "./surfaceNoise";
 import { water } from "./water";
@@ -228,11 +229,11 @@ float repaired(vec2 p) {
   return 1.0 + 0.08 * (step(11.0 / 12.0, n) - step(n, 1.0 / 12.0));
 }`;
 // After dark the lamps' heads shine, and one lens of each traffic signal: red, green, or now and then amber (build_roads.py
-// LAMP and SIGNALS). The strong first number is what the tone curve needs to show a lamp as #FFD9A0.
+// LAMP and SIGNALS). The strong first numbers are what the tone curve needs to show an old lamp as #FFB765, a new one as #FFF0DC.
 const LAMPS = `if (uNight > 0.0) {
             float turn = fract(sin(dot(floor(vPosM.xz / 8.0), vec2(127.1, 311.7))) * 43758.5453);
             float lens = turn < 0.45 ? ${isColour([228, 40, 36])} : turn < 0.9 ? ${isColour([40, 196, 90])} : ${isColour([244, 170, 30])};
-            totalEmissiveRadiance += uNight * (${isColour([252, 240, 200])} * vec3(4.9, 0.5, 0.1) + lens * vColor.rgb * 2.0);
+            totalEmissiveRadiance += uNight * (${isColour([252, 240, 200])} * mix(vec3(1.43, 0.27, 0.05), vec3(2.91, 1.29, 0.55), youngLamps(vPosM.xz)) + lens * vColor.rgb * 2.0);
           }`;
 function roadMaterial(m: MeshStandardMaterial, k: Kit) {
   m.flatShading = true;
@@ -253,7 +254,7 @@ function roadMaterial(m: MeshStandardMaterial, k: Kit) {
     const branches = ROAD_SURFACES.map(([n, keys, rgb]) =>
       `if (${keys.map((k) => `${isColour(k)} > 0.5`).join(" || ")}) diffuseColor.rgb = ${rgb} * ${SURF(n, "p")};`).join("\n          else ");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vUpV;\n${SURFACE_PARS}${NOISE_PARS}${NIGHT_PARS}${REPAIRS}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vUpV;\n${SURFACE_PARS}${NOISE_PARS}${NIGHT_PARS}${LAMP_AGE}${REPAIRS}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -315,6 +316,7 @@ interface World {
   tiles: Set<string>; // the tiles the view wants now, by batch and address
   lamps: Map<string, number[]>; // the street lamps of each road tile read so far
   lampLight: Lamps;
+  air: Air | null;
   flora: Group | null;
   kit: Group | null; // the small parts on houses
   version: number; // changes with what stands in the scene, for the shadows
@@ -324,7 +326,7 @@ let world: World | null = null;
 function getWorld(k: Kit): World {
   if (world) return world;
   const scene = new k.Scene();
-  const w: World = { scene, lamps: new Map(), lampLight: new Lamps(k, scene), sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
+  const w: World = { scene, lamps: new Map(), lampLight: new Lamps(k, scene), air: null, sky: new k.HemisphereLight(), key: new k.DirectionalLight(), rim: new k.DirectionalLight(),
     batches: new Map(), landmarks: new Map(), tiles: new Set(), flora: null, kit: null, version: 0, open: { slug: null, rising: 0, at: 0 } };
   w.key.position.set(...toModel(SUN.azimuthDeg, SUN.altitudeDeg));
   w.scene.add(w.sky, w.key, w.rim); // render() sets their light by theme
@@ -590,12 +592,13 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
       placeLeaves(map.getBearing(), map.getPitch());
       stand(k, w, map);
       const night = document.documentElement.dataset.theme === "dark";
+      (w.air ??= new Air(k, w.scene, () => map.triggerRepaint())).place(night, back);
       const light = night ? NIGHT : DAY; // the photograph on the models is toned in its own shader
       placeImagery(night);
       placeNight(night);
       w.lampLight.place(night, w.lamps, w.tiles, map.getCanvas().height);
       placeHaze({ fov: options.fov, height: map.getCanvas().clientHeight, pitch: map.getPitch(), elevationM: map.getCenterElevation(),
-        pixelsPerMetre: (512 * 2 ** map.getZoom()) / (EARTH_M * Math.cos((map.getCenter().lat * Math.PI) / 180)), farZ: options.farZ }, night);
+        pixelsPerMetre: (512 * 2 ** map.getZoom()) / (EARTH_M * Math.cos((map.getCenter().lat * Math.PI) / 180)), farZ: options.farZ }, night, map.getBearing());
       w.sky.color.set(light.sky.color);
       w.sky.groundColor.set(light.sky.ground);
       w.sky.intensity = light.sky.intensity;

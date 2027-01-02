@@ -1,6 +1,7 @@
 // The map's basemap styles and terrain/DEM setup — shared by MapView and the
 // homepage demo map so both draw the same styles and relief.
 import type { Map as MapLibreMap, RasterSourceSpecification } from "maplibre-gl";
+import { SUN } from "./light";
 import { path, tiles } from "./terrainTiles.json";
 
 // Keyless basemap style (OpenFreeMap "Liberty"). No token required.
@@ -9,10 +10,11 @@ export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 // Esri World Imagery: the ground the 3D city stands on (components/map/basemapTheme.ts puts it under Liberty's labels).
 // The 3D trees are placed from ESA WorldCover (model/scripts/build_flora.py), credited here because the custom 3D
 // layer has no source of its own to carry an attribution.
-/** How the photograph is toned, on the ground (basemapTheme.ts) and on the models (imageryAtlas.ts). */
+/** How the photograph is toned, on the ground (basemapTheme.ts) and on the models (imageryAtlas.ts). `low`: what black
+ *  becomes, as on film, and on the models' own colours too (finish.ts). */
 export const IMAGERY_TONE = {
-  day: { brightness: 1, saturation: 0.1, contrast: 0.1 },
-  night: { brightness: 0.48, saturation: -0.3, contrast: 0.06 }, // dimmed and cooled
+  day: { low: 0.05, brightness: 1, saturation: 0.06, contrast: 0.12 },
+  night: { low: 0.02, brightness: 0.48, saturation: -0.3, contrast: 0.06 }, // dimmed and cooled
 };
 export const IMAGERY_ID = "esri-world-imagery";
 export const IMAGERY_SOURCE = {
@@ -78,12 +80,24 @@ export function applyTerrain(m: MapLibreMap, exaggeration = TERRAIN_EXAGGERATION
 
 /** The sky and haze by theme; the models' own haze reads the same numbers (components/map/layers/finish.ts). */
 export const SKY = {
-  day: { sky: "#6E9FD4", horizon: "#D6E4F1", fog: "#C8D8E8" },
+  day: { sky: "#6E9FD4", horizon: "#D6E4F1", fog: "#C8D8E8", sunlit: { horizon: "#F2E8D5", fog: "#E4DBCB" } },
   night: { sky: "#0B1424", horizon: "#26344A", fog: "#1B2534" },
   skyHorizonBlend: 0.7,
   horizonFogBlend: 0.6,
   fogGroundBlend: 0.25,
 } as const;
+
+const HAZE_STEPS = 12;
+/** The haze looking along `bearing`: by day it warms toward the sun, in steps too small to see, so a turning map rarely
+ *  sets its sky anew. */
+export function hazeColours(night: boolean, bearing: number) {
+  if (night) return { fog: SKY.night.fog, horizon: SKY.night.horizon };
+  const toward = Math.max(0, Math.cos(((bearing - SUN.azimuthDeg) * Math.PI) / 180)) ** 2;
+  const warm = Math.round(toward * HAZE_STEPS) / HAZE_STEPS;
+  const mix = (a: string, b: string) =>
+    `#${[1, 3, 5].map((i) => { const [x, y] = [a, b].map((c) => parseInt(c.slice(i, i + 2), 16)); return Math.round(x + (y - x) * warm).toString(16).padStart(2, "0"); }).join("")}`.toUpperCase();
+  return { fog: mix(SKY.day.fog, SKY.day.sunlit.fog), horizon: mix(SKY.day.horizon, SKY.day.sunlit.horizon) };
+}
 
 /**
  * A clear-day atmosphere like Google Earth's (owner 2026-10-07): blue sky, pale haze toward the horizon, a light blue
@@ -91,10 +105,11 @@ export const SKY = {
  * toggles.
  */
 export function applySky(m: MapLibreMap) {
-  const c = typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? SKY.night : SKY.day;
+  const night = typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
+  const c = hazeColours(night, m.getBearing());
   try {
     m.setSky({
-      "sky-color": c.sky,
+      "sky-color": (night ? SKY.night : SKY.day).sky,
       "horizon-color": c.horizon,
       "fog-color": c.fog,
       "sky-horizon-blend": SKY.skyHorizonBlend,

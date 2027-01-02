@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 const views = readFileSync(new URL("./reference_views.mjs", import.meta.url), "utf8");
 const findMap = eval("(" + views.slice(views.indexOf("const findMap = ") + 16, views.indexOf("async function worker")).trim().replace(/;$/, "") + ")");
 const [, , A, B, q = "full", w = 1280, h = 800, dpr = 2] = process.argv, mid = (a) => a.sort((x, y) => x - y)[a.length >> 1];
-const V = { "Session Road": [120.5967, 16.4118, 16.5, 60, 30], "close up": [120.5967, 16.4118, 17.8, 60, 30], "zoom 15.35": [120.5967, 16.4118, 15.35, 60, 30] };
+const V = { "Session Road": [120.5967, 16.4118, 16.5, 60, 30], "close up": [120.5967, 16.4118, 17.8, 60, 30], "zoom 15.35": [120.5967, 16.4118, 15.35, 60, 30], valley: [120.588, 16.449, 15.1, 68, -20], skyline: [120.5985, 16.4085, 15.6, 78, 330] };
 const b = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--ignore-gpu-blocklist"] });
 for (const theme of ["light", "dark"]) {
   const pages = await Promise.all([A, B].map(async (base) => { const p = await (await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr, colorScheme: theme, reducedMotion: "reduce" })).newPage(); await p.goto(`${base}/map?quality=${q}`); await p.waitForSelector('[data-map-idle="true"]', { timeout: 60000 }); await p.evaluate(findMap); return p; }));

@@ -1,10 +1,11 @@
-// The street lamps' light after dark: a warm pool on the road under each, and a point of light at its head that stays a few
+// The street lamps' light after dark, orange or white by their age (night.ts): a pool on the road under each, and a point of light at its head that stays a few
 // pixels wide however far it is, as real ones do. Where they stand is read off the road tiles as they arrive, from the
 // colour of the lamps' heads (build_roads.py LAMP, LAMP_H), so nothing more is downloaded.
 import type { InstancedMesh, Matrix4, Scene, ShaderMaterial } from "three";
 import { srgbToLinear } from "@/lib/map/light";
 import type { Part } from "@/lib/map/glb";
 import { sceneUniforms } from "./finish";
+import { LAMP_AGE } from "./night";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
@@ -31,7 +32,8 @@ export function lampsIn(kit: ThreeKit, parts: Pick<Part, "geometry" | "matrices"
   return heads;
 }
 
-const VERTEX = `
+const VERTEX = `${LAMP_AGE}
+varying vec3 vLight;
 uniform vec3 uEye;
 uniform vec4 uHaze;
 uniform float uHigh;
@@ -54,13 +56,14 @@ void main() {
   float d = uHaze.y * (w - uHaze.x) / ((uHaze.y - uHaze.x) * w), f = clamp((d - uHaze.w) / (1.0 - uHaze.w), 0.0, 1.0);
   vClear = 1.0 - f * f * uHaze.z;
   vAt = position;
+  vLight = mix(vec3(1.0, 0.62, 0.28), vec3(1.0, 0.89, 0.72), youngLamps(head.xz));
 }`;
 const FRAGMENT = `
-varying vec3 vAt;
+varying vec3 vAt, vLight;
 varying float vClear;
 void main() {
   float f = max(1.0 - dot(vAt.xy, vAt.xy), 0.0);
-  gl_FragColor = vec4(vec3(1.0, 0.8, 0.52) * vClear * (vAt.z < 0.5 ? 0.36 * f * f : f * f * f), 0.0);
+  gl_FragColor = vec4(vLight * vClear * (vAt.z < 0.5 ? 0.36 * f * f : f * f * f), 0.0);
 }`;
 
 export class Lamps {

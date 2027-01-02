@@ -5,6 +5,12 @@ const uNight = { value: 0 }; // 1 after dark
 export const placeNight = (night: boolean) => (uNight.value = night ? 1 : 0);
 export const withNight = (sh: { uniforms: Record<string, unknown> }) => Object.assign(sh.uniforms, { uNight });
 
+/** youngLamps(where): 1 where a street's lamps are new and white, 0 where they are old and orange. A few streets in a row
+ *  were changed together, a third not yet (ESTIMATE: no data says which). */
+export const LAMP_AGE = `
+float youngLamps(vec2 at) { return step(-0.45, sin(at.x * 0.021 + 1.7 * sin(at.y * 0.013)) + sin(at.y * 0.027 + 1.3 * sin(at.x * 0.017))); }
+`;
+
 /** After NOISE_PARS. Light before the tone curve, which shows these as #FFC46B, #FFE3B0 and about #CFE2FF. windowLight(h, share): the light of
  *  a window whose own number is h (0 to 1), in a wall where `share` of them are lit; WINDOWS: what the lit ones average to on the screen, far off. */
 export const NIGHT_PARS = `

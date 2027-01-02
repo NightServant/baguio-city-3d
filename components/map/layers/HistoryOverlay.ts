@@ -8,7 +8,8 @@ import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "mapl
 import { useActiveEra } from "@/stores/useMapStore";
 import { MAP_PALETTE } from "../categoryStyle";
 import type { ErasResponse, Era } from "@/types/api";
-import { applySky } from "@/lib/map/sources";
+import { applySky, hazeColours } from "@/lib/map/sources";
+import { isDarkTheme } from "../basemapTheme";
 import { isTornDown } from "./teardown";
 
 const SRC_EVENTS = "history-events";
@@ -122,6 +123,22 @@ export function useHistoryOverlay(map: MapLibreMap) {
       });
     return () => controller.abort();
   }, []);
+
+  // Without an era's tint, the haze warms as the map turns toward the sun.
+  useEffect(() => {
+    if (activeEra && ERA_SKY[activeEra]) return;
+    let shown = "";
+    const turned = () => {
+      const { fog } = hazeColours(isDarkTheme(), map.getBearing());
+      if (fog === shown) return;
+      shown = fog;
+      applySky(map);
+    };
+    map.on("rotate", turned);
+    return () => {
+      if (!isTornDown(map)) map.off("rotate", turned);
+    };
+  }, [map, activeEra]);
 
   // React to the active era.
   useEffect(() => {

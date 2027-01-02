@@ -3,7 +3,7 @@
 // MapLibre blends its fog.
 import type { Material } from "three";
 import { hazeOpacity, hazeRange } from "@/lib/map/haze";
-import { SKY } from "@/lib/map/sources";
+import { hazeColours, IMAGERY_TONE, SKY } from "@/lib/map/sources";
 
 const linear22 = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 export const sceneUniforms = {
@@ -11,6 +11,7 @@ export const sceneUniforms = {
   uHazeFog: { value: linear22(SKY.day.fog) },
   uHazeHorizon: { value: linear22(SKY.day.horizon) },
   uEye: { value: [0, 0, 0] }, // the camera, in the scene's metres
+  uLow: { value: 0 }, // what black becomes, as in the photograph on the ground
   uMark: { value: 0 }, // a half while a glow will read the marks, else nothing
 };
 
@@ -21,10 +22,11 @@ export const placeEye = (x: number, y: number, z: number) => (sceneUniforms.uEye
 export const placeMarks = (on: boolean) => (sceneUniforms.uMark.value = on ? 0.5 : 0);
 
 /** Once per frame, before the models are drawn. */
-export function placeHaze(view: Parameters<typeof hazeRange>[0], night: boolean) {
+export function placeHaze(view: Parameters<typeof hazeRange>[0], night: boolean, bearing: number) {
   const { near, far } = hazeRange(view);
   sceneUniforms.uHaze.value = [near, far, hazeOpacity(view.pitch), SKY.fogGroundBlend];
-  const c = night ? SKY.night : SKY.day;
+  const c = hazeColours(night, bearing);
+  sceneUniforms.uLow.value = (night ? IMAGERY_TONE.night : IMAGERY_TONE.day).low;
   sceneUniforms.uHazeFog.value = linear22(c.fog);
   sceneUniforms.uHazeHorizon.value = linear22(c.horizon);
 }
@@ -53,7 +55,7 @@ vec3 gPhotoRgb = vec3(0.0);
 uniform vec4 uHaze;
 uniform vec3 uHazeFog;
 uniform vec3 uHazeHorizon;
-uniform float uMark;
+uniform float uMark, uLow;
 `;
 const TONE = `
 #if defined( TONE_MAPPING )
@@ -63,6 +65,7 @@ const TONE = `
 `;
 // What shines marks itself for the glow (glow.ts): the picture's alpha falls to a half where a light covers the pixel.
 const HAZE = `
+  gl_FragColor.rgb += uLow * (1.0 - gPhoto) * (1.0 - gl_FragColor.rgb);
   gl_FragColor.rgb *= gShade;
   float shines = clamp(max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)), 0.0, 1.0);
   if (uHaze.z > 0.0) {
