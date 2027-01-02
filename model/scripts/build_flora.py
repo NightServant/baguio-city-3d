@@ -98,7 +98,7 @@ def obstacles():
 
 
 def planted(ground):
-    """The trees the landmarks' own scripts place (export_landmark.py): longitude, latitude, height above sea level, species,
+    """The trees the landmarks' own scripts place (export_landmark.py) and those of real courtyards (flora.json): longitude, latitude, height above sea level, species,
     height. A landmark stands on its anchor's ground, and its trees keep their level from there."""
     reg, rows = json.loads(LANDMARKS.read_text()), []
     fwd, inv = (Transformer.from_crs(*c, always_xy=True) for c in (("EPSG:4326", LOCAL_TM), (LOCAL_TM, "EPSG:4326")))
@@ -108,6 +108,11 @@ def planted(ground):
         foot = float(ground(np.array([lng]), np.array([lat]))[0]) * EXAG
         for key, x, y, z, h in trees:
             rows.append((*inv.transform(ax + x, ay + y), foot + z, SPECIES[key], h))
+    for yard in FLORA["courtyards"]:                  # east and north of the anchor, read from the air photo; on the ground below
+        ax, ay = fwd.transform(*yard["anchor"])
+        for key, x, y, h in yard["trees"]:
+            lng, lat = inv.transform(ax + x, ay + y)
+            rows.append((lng, lat, float(ground(np.array([lng]), np.array([lat]))[0]) * EXAG, SPECIES[key], h))
     return np.array(rows, float).reshape(-1, 5)
 
 

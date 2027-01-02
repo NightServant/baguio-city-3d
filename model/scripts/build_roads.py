@@ -48,6 +48,7 @@ from shapely.geometry import LineString, Polygon, box
 from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
 
+from build_footbridges import MODELLED
 from build_massing import EXAG, Ground, load_buildings, slippy, tile_bounds, write_glb
 from common import DATA, LANDMARKS, LM_DATA, LOCAL_TM, OSM, PADDED, ROOT
 from landmark_osm import areas, grid_mesh
@@ -208,15 +209,21 @@ def load_nodes(fwd):
     return out
 
 
-def load_walks(fwd):
-    """OSM walkways in the model frame: (kind, LineString, half width, colour, steps a metre or None); crossings are the
-    zebras. Steps a metre: a stairway's OSM `step_count` over its length."""
-    out = []
+def walkways():
+    """OSM's walkways drawn here: no crossings (they are the zebras), and no footbridge that build_footbridges.py raises."""
     for el in json.loads(OSM.read_text())["elements"]:
-        t, g = el.get("tags", {}), el.get("geometry") or []
-        h = t.get("highway", "")
-        if el["type"] != "way" or len(g) < 2 or h not in WALK_W or t.get("footway") == "crossing" or t.get("tunnel") == "yes":
-            continue
+        t = el.get("tags", {})
+        if (el["type"] == "way" and len(el.get("geometry") or []) > 1 and t.get("highway") in WALK_W and t.get("footway") != "crossing"
+                and t.get("tunnel") != "yes" and el["id"] not in MODELLED):
+            yield el
+
+
+def load_walks(fwd):
+    """OSM walkways in the model frame: (kind, LineString, half width, colour, steps a metre or None). Steps a metre: a
+    stairway's OSM `step_count` over its length."""
+    out = []
+    for el in walkways():
+        t, g, h = el["tags"], el["geometry"], el["tags"]["highway"]
         kind = "sidewalk" if t.get("footway") == "sidewalk" else h
         surf = t.get("surface", "")
         colour = (EARTH if surf in ("ground", "dirt", "earth", "mud", "grass", "unpaved") or (h == "path" and not surf) else

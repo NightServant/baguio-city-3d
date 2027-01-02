@@ -74,6 +74,9 @@ export function createGlow(gl: WebGL2RenderingContext) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       resize(width, height);
       const [frame, lights, a, b, c, d] = pictures;
+      gl.activeTexture(gl.TEXTURE1); // `wide` is read only at the end, but a picture of whole numbers left here by the models gets every draw refused
+      gl.bindTexture(gl.TEXTURE_2D, frame.texture);
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.bindTexture(gl.TEXTURE_2D, frame.texture);
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, width, height);

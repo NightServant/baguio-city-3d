@@ -113,6 +113,30 @@
       "altitudeM": 0
     },
     {
+      "slug": "footbridges-abanao",
+      "lng": 120.59221,
+      "lat": 16.413392,
+      "url": "/models/landmarks/footbridges-abanao.0f3000b8.glb",
+      "rotationDeg": 0,
+      "altitudeM": 0
+    },
+    {
+      "slug": "footbridges-governor-pack",
+      "lng": 120.597856,
+      "lat": 16.407227,
+      "url": "/models/landmarks/footbridges-governor-pack.06f86f2e.glb",
+      "rotationDeg": 0,
+      "altitudeM": 0
+    },
+    {
+      "slug": "footbridges-magsaysay",
+      "lng": 120.5954,
+      "lat": 16.415005,
+      "url": "/models/landmarks/footbridges-magsaysay.7ae32ba7.glb",
+      "rotationDeg": 0,
+      "altitudeM": 0
+    },
+    {
       "slug": "good-shepherd-convent",
       "lng": 120.626208,
       "lat": 16.422401,

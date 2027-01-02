@@ -169,6 +169,42 @@
       "sha256": "28aa584946f5ab237ac5f6b2ef6620b817c8afb0db47251289e9f359e6f5f0a4"
     },
     {
+      "slug": "footbridges-abanao",
+      "lng": 120.59221,
+      "lat": 16.413392,
+      "url": "/models/landmarks/footbridges-abanao.0f3000b8.glb",
+      "rotationDeg": 0,
+      "altitudeM": 0,
+      "triangles": 3966,
+      "bytes": 15948,
+      "geometryBytes": 15948,
+      "sha256": "0f3000b8837d5fb6d7ff8ea761b79eab840d5d4f9818cc44a5ddc98c847c489b"
+    },
+    {
+      "slug": "footbridges-governor-pack",
+      "lng": 120.597856,
+      "lat": 16.407227,
+      "url": "/models/landmarks/footbridges-governor-pack.06f86f2e.glb",
+      "rotationDeg": 0,
+      "altitudeM": 0,
+      "triangles": 3680,
+      "bytes": 19208,
+      "geometryBytes": 19208,
+      "sha256": "06f86f2e06937b6dbbf5d6e5446a1338eee4e87a497242bc3e012b4c14ada99f"
+    },
+    {
+      "slug": "footbridges-magsaysay",
+      "lng": 120.5954,
+      "lat": 16.415005,
+      "url": "/models/landmarks/footbridges-magsaysay.7ae32ba7.glb",
+      "rotationDeg": 0,
+      "altitudeM": 0,
+      "triangles": 11222,
+      "bytes": 50508,
+      "geometryBytes": 50508,
+      "sha256": "7ae32ba739d3d52f59f0ccb76c9f9ad79853f945745b0e7a56d6dfb2c65bba19"
+    },
+    {
       "slug": "good-shepherd-convent",
       "lng": 120.626208,
       "lat": 16.422401,

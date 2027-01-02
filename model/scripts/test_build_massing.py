@@ -65,7 +65,8 @@ def test_a_tall_building_has_a_set_back_top_floor():
 def test_the_kind_of_building_is_in_the_wall_bits():
     assert kind_of({"building": "house"}, 2, "way/1") == HOUSE
     assert kind_of({"building": "yes"}, 4, "way/1") == MIDRISE
-    assert kind_of({"building": "office"}, 5, "way/1") == GLASS
+    assert kind_of({"building": "office"}, 5, "way/1") == MIDRISE
+    assert kind_of({"building": "commercial"}, 10, "way/486013236") == GLASS      # City Hub: a street photo shows it
     _, col, _ = mesh(box(0, 0, 12, 8))
     assert set(col[:, 3] // 64) == {HOUSE}
 

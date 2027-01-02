@@ -99,3 +99,19 @@ test("lights glow at night, nothing else does, and the day costs and shows nothi
   expect(night.stray, "names, walls and ground away from lights stay as they are").toBeLessThan(0.01);
   expect(day.brighter + day.darker + day.stray, "by day the picture is the same").toBe(0);
 });
+
+// A draw the browser refuses only leaves a warning. The glow's were, whenever the models had left a picture of whole numbers
+// on the second texture unit: the glow of the street before then lay over the new one (found 2027-01-02).
+test("from street to street at night the browser refuses no draw", async ({ page }) => {
+  test.setTimeout(120_000);
+  const refused: string[] = [];
+  page.on("console", (m) => { if (/GL_INVALID|WebGL: INVALID/.test(m.text())) refused.push(m.text().slice(0, 200)); });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await open(page, "full");
+  await setTheme(page, "dark");
+  for (const [lng, lat, bearing] of [[120.5943, 16.4131, 290], [120.5997, 16.4096, 200], [120.5956, 16.4155, 340]]) {
+    await lookAt(page, [lng, lat], 18.6, 68, bearing);
+    await page.waitForTimeout(4_000);
+  }
+  expect(refused).toEqual([]);
+});

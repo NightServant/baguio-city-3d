@@ -167,3 +167,29 @@ The single readings of more than 1 ms, in both directions, are the page order; t
 **Checks:** unit 217 (3 new), phone 25. Desktop browser: 146 passed, 1 skipped, 1 out of time: `street-budget.spec.ts` on full, which walked the three heaviest views in one test, 47 s alone and over its 120 s beside four other test browsers. It is now one test per view, and all six pass; no limit was ever crossed. `forest.spec.ts` (new): one draw call of two-triangle trees, to the ridge, back after a lost graphics context, every shader links. `grain.spec.ts` (new): finer detail up close on grass and on earth, the same average colour, nothing from afar. `shadows.spec.ts` now averages patches of 9 m, as the grain lightens single pixels. Most in a street view: 71 draw calls and 414,604 triangles on full, 68 and 278,055 on light.
 
 **Not done:** simple stand-ins for the shadows of near trees; they still cast their full shape. **Waits for the owner:** whether the forest and the ground look right.
+
+## Phase 7. Real places (2027-01-02)
+
+- **Footbridges:** the 8 raised bridges of the centre that street photos show now stand over the road, with decks, legs, stairs, railings and, on 6 of them, their green roofs: four along Magsaysay Avenue, two on Abanao Street, two on Governor Pack Road (`build_footbridges.py`, three landmark files). The road tiles used to draw them flat on the asphalt; they leave those lines out now. The plan's 13 were lines on the map: 11 of them are these 8 bridges, the other 2 are skipped below. Sources, photo numbers and every ESTIMATE are in `model/landmarks/footbridges.md`. Heights and widths are published nowhere, so they are estimates; the one counted stair (28 steps) agrees with them.
+- **Glass fronts only where a photo shows glass:** City Hub, Citylight Tower and one block on upper Magsaysay Avenue. Until now every office and a third of the tall shops wore glass by guess. Photos show four of those plainly (Pilando Center and OpenStreetMap relations 18485434, 18486367, 18555829), and all four are plastered, so the guess is gone.
+- **Courtyards:** of the 6 plain buildings with a real one, 3 got the trees the air photo shows (a convent 2, the Skating Rink at Burnham Park 12, Teacher Education at Benguet State University 7; species and heights are estimates). The other 3 are lawn or paving, which the ground's photo already showed.
+- **Skipped, no usable photo:** the footbridge at the monument (way 509366025) and a 24 m arm along Baguio Center Mall (1482292046, 344560642). They stay as they were, flat. Four more mapped bridges join buildings (a hotel and its bus terminal, two inside Saint Louis University, the Cuesta buildings); the plan did not count them and they were not looked into. The courtyard of Mirador Villa is drawn beside its roof in the photo, so it was left alone.
+- **`/about`** says that the footbridges follow street photos, with estimated heights.
+
+**Found on the way, and fixed:** at night on full quality, the glow of the last street could lie over the next one as blurred lights on roofs. The models could leave a picture of whole numbers on the second texture unit, and then the browser refused every step of the glow. **It has been on the live site since 31 December** and stays there until the next push. It is only a warning in the browser, which no test listened for; `night-lights.spec.ts` now does (254 refused draws before, none after).
+
+**Found, not fixed:** when the browser drops the graphics and gets them back, part of the ground can stay bare until the map moves on. It happens on the live site (33% of the picture in one try) and with none of our models loaded (19%), so it is older than Part 2 and not the models' doing.
+
+**Frames against Phase 6, full, both page orders:** by day the same within the page order's own swing; at night Session Road 9.3 ms now, 9.8 before, and the skyline 7.5 now, 7.1 before, the averages of six readings each. **Light:** −1.1 to +0.2 ms in ten readings. The bridges add 9,000 to 19,000 triangles to a view of the centre and no draw call.
+
+| Downloads | Phase 6, measured again | Now | Target |
+|---|---|---|---|
+| First visit | 4.64 MB, 219 files | 4.65 MB, 220 files | 4.9 MB, 230 files |
+| Link to Session Road | 12.64 MB, 672 files | 12.58 and 12.84 MB, 670 and 678 files | 12.5 MB, 640 files |
+| of which landmarks | 1,459 kB, 41 files | 1,500 kB, 44 files | |
+
+The two readings of the link differ by the terrain pictures the map itself asks for (31 or 37). **It stays a little over its target,** as in Phase 6. 3D code 182,659 of 184,320 bytes gzipped (+5). Three bridge files: 50,508, 19,208 and 15,948 bytes of the 150 KiB a landmark may have, the heaviest 11,222 triangles.
+
+**Checks:** unit 217, builder tests 56 (43 new), all 6,622 model files valid, phone 25, desktop browser 152 passed and 1 skipped, none failed. Most in a street view: 71 draw calls and 433,400 triangles on full, 68 and 293,194 on light (limits 200 and 500,000, 120 and 300,000). Bridges, buildings, roads and trees built a second time: all 5,773 files identical.
+
+**Waits for the owner:** whether each bridge, glass front and courtyard looks right beside its photo.

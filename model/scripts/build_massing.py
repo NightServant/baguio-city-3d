@@ -74,6 +74,10 @@ ROOF_FLAT = srgb(140, 140, 135)
 HOUSE, SHOP, MIDRISE, GLASS = range(4)          # a wall's kind, shared with components/map/layers/walls.ts
 SHOPS = {"commercial", "retail", "supermarket", "kiosk"}
 MAIN_ROADS = {"trunk", "primary", "secondary", "tertiary"}
+# Citylight Tower, City Hub and a block on upper Magsaysay: the only plain buildings of the centre that street photos show with a
+# glass front (KartaView 2572289081, 2047919129; 2513830505; 1843309081). The guess before this, every office and a
+# third of the tall shops, was wrong for all four whose walls a photo shows plainly, so no other is glass until a photo says so
+GLASS_FRONTS = {"way/344330981", "way/486013236", "way/259298710"}
 STREETS = MAIN_ROADS | {"residential", "unclassified", "living_street", "pedestrian"}
 
 
@@ -181,7 +185,7 @@ def prepare():
     fwd = Transformer.from_crs("EPSG:4326", LOCAL_TM, always_xy=True)
     to_tm = lambda g: shapely.transform(g, lambda c: np.column_stack(fwd.transform(c[:, 0], c[:, 1])))
     reg = json.loads(LANDMARKS.read_text())
-    missing = [s for s, e in reg.items() if not e["exclusion"] and not e.get("exclusion_parts")]
+    missing = [s for s, e in reg.items() if not e["exclusion"] and "exclusion_parts" not in e]   # [] says it stands over the houses
     assert not missing, f"landmarks without an exclusion ring: {missing}"
     # a landmark's ring, or a district's parts: each modelled building's footprint shrunk 0.5 m (district_osm.py)
     excl = STRtree([to_tm(shapely.Polygon(r)) for e in reg.values() for r in ([e["exclusion"]] if e["exclusion"] else []) + e.get("exclusion_parts", [])])
@@ -283,7 +287,7 @@ def setback(tm, top_h):
 
 def kind_of(tags, storeys, oid):
     kind = tags.get("building")
-    if kind == "office" or (kind in SHOPS and storeys >= 5 and zlib.crc32((oid + "glass").encode()) % 3 == 0):
+    if oid in GLASS_FRONTS:
         return GLASS
     return MIDRISE if storeys >= 4 or kind in COMMERCIAL else HOUSE
 

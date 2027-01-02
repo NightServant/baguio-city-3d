@@ -486,5 +486,26 @@
       "person_navy": 2,
       "person_olive": 2
     }
-  }
+  },
+  "courtyards": [
+    {
+      "name": "the convent at 16.40424, 120.59722",
+      "osm": 308767,
+      "anchor": [120.5972215, 16.4042398],
+      "trees": [["alnus", -1, 3, 7], ["calliandra", 3, 0, 4]]
+    },
+    {
+      "name": "the Skating Rink in Burnham Park",
+      "osm": 308766,
+      "anchor": [120.5959989, 16.4094688],
+      "trees": [["alnus", -14, 9, 8], ["maple", -10, 13, 7], ["alnus", -3, 15, 8], ["maple", 4, 14, 7], ["alnus", 7, 9, 9], ["alnus", 13, 7, 8],
+        ["maple", 13, -2, 7], ["calliandra", 9, -8, 5], ["alnus", 3, -13, 8], ["maple", -3, -16, 7], ["alnus", -10, -13, 8], ["maple", -15, -5, 7]]
+    },
+    {
+      "name": "the College of Teacher Education, Benguet State University",
+      "osm": 6821063,
+      "anchor": [120.5902573, 16.454597],
+      "trees": [["alnus", 3, 3, 8], ["maple", 8, 2, 7], ["calliandra", -5, 2, 5], ["maple", -4, -4, 6], ["alnus", 7, -5, 8], ["calliandra", -3, -11, 5], ["maple", 7, -10, 7]]
+    }
+  ]
 }
