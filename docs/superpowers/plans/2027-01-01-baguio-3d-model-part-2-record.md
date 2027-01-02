@@ -133,3 +133,37 @@ The single readings of more than 1 ms, in both directions, are the page order; t
 **Checks:** unit 214, builder tests of the mist 3 (new), phone 25, the mist file is the same when built twice. Desktop browser: 144 passed, 1 skipped, 1 out of time (`street-budget.spec.ts`, while another measurement ran beside it); alone it passes. `air.spec.ts` (new): mist is there on full and light, the sky is drawn only when in view, nothing drifts on light or with less motion, every shader links. Most in a street view: 71 draw calls and 431,754 triangles on full, 71 and 294,085 on light.
 
 **Waits for the owner:** whether the first view, the valley and the night look right.
+
+## Phase 6. Ground and forest (2027-01-02)
+
+- **Far trees are flat pictures of our own trees** (`treePictures.ts`), two triangles for sixteen, all in one draw call. Each of the seven kinds is photographed from two sides into one small picture, at the map's tilt, again when the tilt changes by 3 degrees. They wear the near trees' own material, so sun, night, haze and the photo's colour are the same on both, and the change from one to the other shows no ring. Nothing to download for it.
+- **The forest reaches 3 km** instead of 1.4 (`lib/map/forest.ts`). Trees thin out evenly with distance and the last 400 m shrink to nothing, so there is no edge. Past 1.4 km only the trees inside the picture are fetched, and of a far tile only its first part.
+- **Trees match the photo:** every tree and shrub takes half of its difference in colour from the forest under it, against the average under 4,848 of our trees.
+- **Grain up close:** grass, soil and paving, told apart by the photo's own colour, painted into the ground's tiles together with the shadows, once a tile. The same grain on lawns and paving of the landmark models. It keeps the photo's average colour within 1%.
+- **Shadows of far trees** come from the same flat pictures, lying under their crowns.
+- **`/about`** says that the grain is illustrative.
+
+| Forest, full quality | Triangles before | Now | Trees before | Now | Farthest before | Now |
+|---|---|---|---|---|---|---|
+| Session Road, zoom 17 | 57,866 | 57,330 | 1,879 | 2,646 | 1,590 m | 2,298 m |
+| Zoom 16.5 | 52,956 | 34,358 | 1,791 | 2,871 | 1,604 m | 2,692 m |
+| Zoom 15.35 | 33,104 | 13,540 | 2,037 | 6,462 | 1,554 m | 3,692 m |
+| Skyline | 40,706 | 12,580 | 2,504 | 5,086 | 1,635 m | 3,675 m |
+| Camp John Hay | 97,574 | 55,030 | 6,006 | 13,841 | 1,495 m | 3,591 m |
+| Camp John Hay from above | 162,776 | 140,828 | 4,987 | 4,971 | 1,076 m | 1,045 m |
+
+"Farthest" counts trees already shrunk to nothing; the last one that shows stands at 2,991 m.
+
+**Frames, full:** first round, both page orders, between −1.9 and +2.8 ms, which is the chip's own drift. The two views that stood out were measured four times more each way: 8.6 ms now, 8.7 before, the average of 16 readings. **Light:** −0.2 to +0.1 ms in all ten readings. Every view has 3,000 to 31,000 fewer triangles and up to 6 fewer draw calls.
+
+| Downloads | Phase 5 | Now | Target |
+|---|---|---|---|
+| First visit | 4.65 MB, 222 files | 4.64 MB, 219 files | 4.9 MB, 230 files |
+| Link to Session Road | 12.74 MB, 648 files | 12.54 MB, 667 files | 12.5 MB, 640 files |
+| of which trees and small parts | 407 kB | 514 kB | |
+
+**The link to Session Road is 27 files over its target:** the longer forest asks for about 36 more small files, 107 kB. Part 2 has now added about 0.26 MB of the 0.5 MB it may. 3D code 182,654 of 184,320 bytes gzipped (+2,096), so 1,666 are left.
+
+**Checks:** unit 217 (3 new), phone 25. Desktop browser: 146 passed, 1 skipped, 1 out of time: `street-budget.spec.ts` on full, which walked the three heaviest views in one test, 47 s alone and over its 120 s beside four other test browsers. It is now one test per view, and all six pass; no limit was ever crossed. `forest.spec.ts` (new): one draw call of two-triangle trees, to the ridge, back after a lost graphics context, every shader links. `grain.spec.ts` (new): finer detail up close on grass and on earth, the same average colour, nothing from afar. `shadows.spec.ts` now averages patches of 9 m, as the grain lightens single pixels. Most in a street view: 71 draw calls and 414,604 triangles on full, 68 and 278,055 on light.
+
+**Not done:** simple stand-ins for the shadows of near trees; they still cast their full shape. **Waits for the owner:** whether the forest and the ground look right.

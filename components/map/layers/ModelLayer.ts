@@ -22,7 +22,9 @@ import { useMapStore } from "@/stores/useMapStore";
 import { choosePhoto } from "../basemapTheme";
 import { finishMaterial, placeEye, placeHaze, placeMarks } from "./finish";
 import { createGlow } from "./glow";
+import { FOREST, sees, share, shrink } from "@/lib/map/forest";
 import { Air } from "./air";
+import { TreePictures } from "./treePictures";
 import { Lamps, lampsIn } from "./lamps";
 import { hold, letGo, placed, stacked } from "./pictureStack";
 import { litKind, litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
@@ -47,12 +49,12 @@ const ROAD_INDEX_URL = "/models/roads/index.json"; // the city's roads (build_ro
 const ROAD_REACH_M = 900;
 const FLORA_INDEX_URL = "/models/flora/index.json"; // trees, shrubs and rocks (build_flora.py), near zoom only
 // Flora detail by distance from the camera's ground point: a tree has every clump of leaves within closeM, fewer and larger
-// ones within midM, a handful beyond; no people, shrubs or rocks past FLORA_NEAR_M, half of the trees past FLORA_THIN_M;
-// nothing past FLORA_REACH_M from the map centre (triangle budget, C6).
+// ones within midM, and is a flat picture beyond (treePictures.ts), up to the ridge (lib/map/forest.ts); no people, shrubs or
+// rocks past FLORA_NEAR_M.
 const FLORA_DETAIL = { full: { closeM: 150, midM: 450 }, light: { closeM: 0, midM: 260 } };
 const FLORA_NEAR_M = 450;
-const FLORA_THIN_M = 900;
-const FLORA_REACH_M = 1_400;
+const FLORA_TILE_M = 415; // from a tile's middle to its corner
+const FLORA_ROUND_M = 1_400; // from the map's centre: trees on all sides, to turn about; past it only those in the picture
 const NEAR_ZOOM = 15;
 const LANDMARK_PAD_DEG = 0.004; // about 450 m
 const FAR_REACH_M = 1_700;
@@ -102,14 +104,16 @@ const loadFloraIndex = () =>
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null));
 const recordFiles = new Map<string, Promise<Uint8Array | null>>();
-const loadRecords = (url: string) => {
-  let p = recordFiles.get(url);
+/** A tile's records, or only its first `bytes`. */
+const loadRecords = (url: string, bytes?: number) => {
+  const key = bytes ? `${url}|${bytes}` : url;
+  let p = recordFiles.get(url) ?? recordFiles.get(key);
   if (!p) {
-    p = fetch(url)
+    p = fetch(url, bytes ? { headers: { Range: `bytes=0-${bytes - 1}` } } : undefined)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((b) => (b ? new Uint8Array(b) : null))
       .catch(() => null);
-    recordFiles.set(url, p);
+    recordFiles.set(key, p);
   }
   return p;
 };
@@ -120,7 +124,8 @@ const loadPartsIndex = () =>
     .catch(() => null));
 type Copies = { geo: Map<string, BufferGeometry>; mat: MeshStandardMaterial };
 let partsKit: Promise<Copies | null> | null = null;
-let floraKit: Promise<(Copies & { leaves: MeshStandardMaterial }) | null> | null = null;
+let floraKit: Promise<(Copies & { leaves: MeshStandardMaterial; far: MeshStandardMaterial }) | null> | null = null;
+let treePictures: TreePictures | null = null;
 
 // One material for people, rocks and house parts: vertex colours whose alpha marks what the copy's own colour tints
 // (model/blender/flora.py). The trees have their own (leaves.ts).
@@ -557,6 +562,7 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
     // The shadows on the ground, drawn again once the view rests on something else (shadowPicture.ts).
     prerender(_gl, { renderTerrainHeightMap }) {
       const on = map.getZoom() >= NEAR_ZOOM;
+      if (on && renderer) treePictures?.draw(renderer, map.getPitch());
       if (darken(on, document.documentElement.dataset.theme === "dark")) repaint();
       if (!on || !picture || !renderTerrainHeightMap || map.isMoving()) return;
       const lens = lensOf(map), c = map.getCenter(), [x, , z] = scenePoint(c.lng, c.lat, 0);
@@ -712,7 +718,10 @@ export function useModelLayer(map: MapLibreMap) {
       const old = w[slot];
       if (old) {
         w.scene.remove(old);
-        for (const o of old.children) (o as InstancedMesh).dispose();
+        for (const o of old.children as InstancedMesh[]) {
+          o.dispose();
+          if (o.geometry.getAttribute("cell")) o.geometry.dispose(); // the far trees' own
+        }
         w[slot] = null;
       }
       if (old || meshes.length) w.version++;
@@ -740,67 +749,72 @@ export function useModelLayer(map: MapLibreMap) {
       if (map.getZoom() < NEAR_ZOOM) return stood(k, w, "flora", c0, []);
       const idx = await loadFloraIndex();
       if (!idx || cancelled || isTornDown(map) || gen !== floraGen) return;
-      floraKit ??= load(k, idx.archetypes).then((parts) => parts && { geo: new Map(parts.map((p) => [p.name, p.geometry])), mat: floraMaterial(k), leaves: leafMaterial(k) });
+      floraKit ??= load(k, idx.archetypes).then((parts) => {
+        if (!parts) return null;
+        const geo = new Map(parts.map((p) => [p.name, p.geometry])), leaves = leafMaterial(k);
+        const { out } = (treePictures = new TreePictures(k, idx.meshes.slice(0, idx.far).map((name: string) => geo.get(name)!)));
+        return { geo, mat: floraMaterial(k), leaves, far: leafMaterial(k, out) };
+      });
       const fk = await floraKit;
       if (!fk) return;
-      const c = c0, want = recordTiles(idx, FLORA_REACH_M);
-      const data = await Promise.all(want.map((w) => loadRecords(`/models/flora/${w.t[4]}`)));
+      const lens = lensOf(map), { closeM, midM } = FLORA_DETAIL[mapQuality()];
+      const wedge = { ...lens, pitch: map.getPitch(), halfWide: map.getCanvas().clientWidth / 2 / lens.focalPx, halfHigh: (map.getVerticalFieldOfView() * Math.PI) / 360 };
+      const c = c0, want = recordTiles(idx, FOREST.reachM + FLORA_TILE_M).filter((w) => Math.hypot(w.ox, w.oz) < FLORA_ROUND_M || sees(wedge, w.ox, w.oz, FLORA_TILE_M));
+      // of a far tile only the trees it will show, in quarters, so that a few steps on nothing is fetched again
+      const data = await Promise.all(want.map(({ t, d }) => {
+        const part = Math.ceil(share(Math.max(d - FLORA_TILE_M, 1)) * 4) / 4;
+        return loadRecords(`/models/flora/${t[4]}`, part < 1 ? Math.ceil(t[2] * part) * 8 : undefined);
+      }));
       if (cancelled || isTornDown(map) || gen !== floraGen) return;
       const A = idx.ref.length;
-      const lists: number[][] = Array.from({ length: 3 * A }, () => []); // [close|mid|far][archetype] -> record refs (tile, offset)
-      const lens = lensOf(map), { closeM, midM } = FLORA_DETAIL[mapQuality()];
+      const lists: number[][] = Array.from({ length: 2 * A + 1 }, () => []); // [close|mid][archetype], then every far tree -> record refs (tile, offset)
       want.forEach((w, i) => {
         const buf = data[i];
         if (!buf) return;
-        const near = w.d < FLORA_NEAR_M;
-        const count = buf.length / 8;
-        const take = w.d >= FLORA_THIN_M ? count >> 1 : count;
-        for (let r = 0; r < take; r++) {
-          const a = idx.species[buf[r * 8 + 6]][0];
-          if (!near && a >= idx.far) continue; // people, shrubs and rocks: near only
-          let level = near ? 0 : 2;
-          if (near && a < idx.far) {
-            const at = r * 8, ex = (buf[at] + 256 * buf[at + 1]) / 80 - 400, ny = (buf[at + 2] + 256 * buf[at + 3]) / 80 - 400;
-            const d = Math.hypot(w.ox + ex + lens.east, w.oz - ny - lens.north);
-            level = d < closeM ? 0 : d < midM ? 1 : 2;
+        for (let r = 0; r < buf.length / 8; r++) {
+          const a = idx.species[buf[r * 8 + 6]][0], at = r * 8;
+          if (a >= idx.far) { // people, shrubs and rocks: near only
+            if (w.d < FLORA_NEAR_M) lists[a].push(i, r);
+            continue;
           }
-          lists[level * A + a].push(i, r);
+          const ex = (buf[at] + 256 * buf[at + 1]) / 80 - 400, ny = (buf[at + 2] + 256 * buf[at + 3]) / 80 - 400;
+          const d = Math.hypot(w.ox + ex + lens.east, w.oz - ny - lens.north);
+          if (r / w.t[2] < share(d)) lists[d < closeM ? a : d < midM ? A + a : 2 * A].push(i, r);
         }
       });
       const meshes: InstancedMesh[] = [];
       const tint = idx.species.map(([, r, g, bl]: FloraIndex["species"][number]) => [srgbToLinear(r / 255), srgbToLinear(g / 255), srgbToLinear(bl / 255)]);
       lists.forEach((refs, li) => {
-        const a = li % A;
-        const geo = fk.geo.get(idx.meshes[a] + ["", "_mid", "_lod"][Math.floor(li / A)]);
+        const far = li === 2 * A, cells = new Float32Array(far ? refs.length : 0);
+        const geo = far ? treePictures!.flat.clone() : fk.geo.get(idx.meshes[li % A] + (li < A ? "" : "_mid"));
         if (!refs.length || !geo) return;
-        const m = new k.InstancedMesh(geo, geo.getAttribute("leaf") ? fk.leaves : fk.mat, refs.length / 2);
+        if (far) geo.setAttribute("cell", new k.InstancedBufferAttribute(cells, 2));
+        const m = new k.InstancedMesh(geo, far ? fk.far : geo.getAttribute("leaf") ? fk.leaves : fk.mat, refs.length / 2);
         const mat = m.instanceMatrix.array as Float32Array;
         const col = new Float32Array((refs.length / 2) * 3);
         for (let q = 0; q < refs.length; q += 2) {
           const w = want[refs[q]], buf = data[refs[q]]!, o = refs[q + 1] * 8;
           const dv = new DataView(buf.buffer, buf.byteOffset + o, 8);
           const ex = dv.getUint16(0, true) / 80 - 400, ny = dv.getUint16(2, true) / 80 - 400;
-          const up = w.t[3] + dv.getUint16(4, true) / 20;
-          const sp = buf[o + 6], h = buf[o + 7] / 8;
-          const sc = h / idx.ref[a];
+          const x = w.ox + ex * w.s, z = w.oz - ny * w.s, sp = buf[o + 6], a = idx.species[sp][0];
+          let up = w.t[3] + dv.getUint16(4, true) / 20, sc = buf[o + 7] / 8 / idx.ref[a];
           const hash = (dv.getUint16(0, true) * 73_856_093) ^ (dv.getUint16(2, true) * 19_349_663);
+          if (far) {
+            const { half, mid } = treePictures!.sizes[a];
+            sc *= shrink(Math.hypot(x, z));
+            up += sc * mid;
+            sc *= 2 * half;
+            cells.set(treePictures!.cell(a, hash & 1), q);
+          }
           const yaw = ((hash >>> 0) % 628) / 100, cs = Math.cos(yaw) * sc, sn = Math.sin(yaw) * sc;
           const j = (q / 2) * 16;
-          mat.set([cs, 0, -sn, 0, 0, sc, 0, 0, sn, 0, cs, 0, w.ox + ex * w.s, up, w.oz - ny * w.s, 1], j);
+          mat.set([cs, 0, -sn, 0, 0, sc, 0, 0, sn, 0, cs, 0, x, up, z, 1], j);
           const v = 0.9 + (((hash >>> 8) % 21) / 100);
           col.set([tint[sp][0] * v, tint[sp][1] * v, tint[sp][2] * v], (q / 2) * 3);
         }
         m.instanceColor = new k.InstancedBufferAttribute(col, 3);
         meshes.push(m);
       });
-      if (process.env.NODE_ENV !== "production") {
-        (window as unknown as { __floraInfo?: unknown }).__floraInfo = {
-          tiles: want.length,
-          meshes: meshes.length,
-          instances: lists.reduce((s2, l) => s2 + l.length / 2, 0),
-          triangles: lists.reduce((s2, l, li) => s2 + (l.length / 2) * ((fk.geo.get(idx.meshes[li % A] + ["", "_mid", "_lod"][Math.floor(li / A)])?.index?.count ?? 0) / 3), 0),
-        };
-      }
       stood(k, w, "flora", c, meshes);
     }
 

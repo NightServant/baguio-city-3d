@@ -33,5 +33,5 @@ await page.waitForFunction(() => window.__map.loaded() && window.__map.areTilesL
 await page.waitForTimeout(+(process.env.WAIT ?? 12000));
 await page.waitForFunction(() => window.__map.areTilesLoaded(), null, { timeout: 60_000 }).catch(() => {});
 await page.screenshot({ path: out, timeout: 120_000 });
-console.log(JSON.stringify({ errors: errors.slice(0, 5), flora: await page.evaluate(() => window.__floraInfo ?? null), render: await page.evaluate(() => window.__renderInfo ?? null) }));
+console.log(JSON.stringify({ errors: errors.slice(0, 5), render: await page.evaluate(() => window.__renderInfo ?? null) }));
 await browser.close();

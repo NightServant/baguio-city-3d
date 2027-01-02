@@ -19,18 +19,21 @@ async function settle(page: Page) {
   }), { message: "an idle map stops redrawing", timeout: 45_000 }).toBe(0);
 }
 
-/** How the shadows change the bare ground: the share of it they darken, and how much of it they lighten. */
+/** How the shadows change the bare ground, in patches wide enough to even out its grain: the share of it they darken, and
+ *  how much of it they lighten. */
 const ground = (page: Page) =>
   page.evaluate(() => {
     const map = window.__map;
-    const shot = () => {
+    const P = 32, shot = () => { // the average of each patch of 32 x 32 pixels, about 9 m
       map.redraw();
-      const c = document.createElement("canvas");
-      c.width = 640;
-      c.height = 400;
-      const x = c.getContext("2d")!;
-      x.drawImage(map.getCanvas(), 0, 0, 640, 400);
-      return x.getImageData(0, 0, 640, 400).data;
+      const c = document.createElement("canvas"), from = map.getCanvas(), w = Math.floor(from.width / P), h = Math.floor(from.height / P);
+      c.width = w * P;
+      c.height = h * P;
+      const x = c.getContext("2d")!, out = new Float32Array(w * h * 4);
+      x.drawImage(from, 0, 0);
+      const d = x.getImageData(0, 0, w * P, h * P).data;
+      for (let i = 0; i < d.length; i++) out[(Math.floor(i / 4 / (w * P * P)) * w + Math.floor(((i / 4) % (w * P)) / P)) * 4 + (i % 4)] += d[i] / (P * P);
+      return out;
     };
     map.setLayoutProperty("model-3d", "visibility", "none");
     const shaded = shot();

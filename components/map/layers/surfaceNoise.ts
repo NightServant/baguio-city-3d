@@ -40,7 +40,7 @@ export function noisePixels(n: number): Uint8ClampedArray {
 }
 
 const uNoise = { value: null as Texture | null };
-export function withNoise(k: ThreeKit, sh: { uniforms: Record<string, unknown> }) {
+export function noisePicture(k: ThreeKit) {
   if (!uNoise.value) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 256;
@@ -50,6 +50,10 @@ export function withNoise(k: ThreeKit, sh: { uniforms: Record<string, unknown> }
     t.anisotropy = 4;
     uNoise.value = t;
   }
+  return uNoise.value;
+}
+export function withNoise(k: ThreeKit, sh: { uniforms: Record<string, unknown> }) {
+  noisePicture(k);
   sh.uniforms.uNoise = uNoise;
 }
 /** noiseAt(where, tile): the picture laid `tile` metres wide; .rg swing around zero, .b is the patch's own number. */
@@ -57,3 +61,12 @@ export const NOISE_PARS = `
 uniform sampler2D uNoise;
 vec3 noiseAt(vec2 at, float tile) { return texture2D(uNoise, at / tile).rgb - vec3(0.5, 0.5, 0.0); }
 `;
+/** The ground's grain at `at`, metres, around 1, strongest where the photograph `c` (its own sRGB values) is green, less on
+ *  brown soil, least on grey paving: ESTIMATES, by eye. Only the noise's fine part, as its blotches would show that they repeat. */
+export const GRAIN_FN = `
+vec2 fineAt(vec2 at) { return texture2D(uNoise, at).rg - textureLod(uNoise, at, 4.0).rg; }
+float grainOf(vec2 at, vec3 c) {
+  float green = smoothstep(0.0, 0.05, c.g - max(c.r, c.b)), brown = smoothstep(0.05, 0.14, c.r - c.b);
+  float seen = 1.0 - smoothstep(0.45, 0.85, length(fwidth(at)));
+  return 1.0 + seen * mix(mix(1.0, 1.4, brown), 2.6, green) * (fineAt(at / 13.0).r + fineAt(mat2(0.8, 0.6, -0.6, 0.8) * at / 21.0).g);
+}`;

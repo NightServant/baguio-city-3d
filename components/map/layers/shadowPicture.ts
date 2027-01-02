@@ -8,6 +8,7 @@ import { SUN } from "@/lib/map/light";
 import { originMatrix } from "@/lib/map/modelTransform";
 import { mapQuality } from "@/lib/map/quality";
 import { DEPTH_M, shadowMatrix, shadowShift, type Area } from "@/lib/map/shadow";
+import { noisePicture } from "./surfaceNoise";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 type HeightMap = (t: { texture: WebGLTexture; width: number; height: number; bounds: [number, number, number, number] }) => void;
@@ -18,7 +19,7 @@ const WALL_SUN = 0.9, WALL_SKY = 0.75; // how much of each a wall can lose, ESTI
 const HEIGHTS_PX = 512;
 
 /** What the painter and the ground materials read. */
-export const shown = { texture: null as WebGLTexture | null, area: { x: 0, z: 0, r: 1 } as Area, dark: [0, 0] as [number, number] };
+export const shown = { texture: null as WebGLTexture | null, noise: null as WebGLTexture | null, area: { x: 0, z: 0, r: 1 } as Area, dark: [0, 0] as [number, number] };
 const uniforms = {
   uShade: { value: null as unknown },
   uShadeXf: { value: [0, 0, 0] }, // the picture's centre, and 1 / its side
@@ -170,6 +171,9 @@ export class ShadowPicture {
     pass([0, 0], 3, [0, 1], true);
     if (this.sun) pass(shadowShift(SUN), 0.8, [1, 0], false); // last: walls read its uTop
     gl.setRenderTarget(null);
+    const noise = noisePicture(this.k);
+    gl.initTexture(noise);
+    shown.noise = raw(noise);
     gl.resetState();
     shown.texture = raw(this.out.texture);
     shown.area = area;

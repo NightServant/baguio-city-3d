@@ -1,8 +1,10 @@
 // The trees' look (model/blender/trees.py): clumps of leaves on cards that turn to the camera, cut to a leaf picture drawn
 // here (nothing to download), lit as soft round masses, and glowing where the sun shines through them from behind.
 import type { Texture } from "three";
+import { linear } from "@/lib/map/light";
 import { mapSmooth } from "@/lib/map/quality";
 import { finishMaterial } from "./finish";
+import { imageryUniforms } from "./imageryAtlas";
 import { rand } from "./surfaceNoise";
 import { TREE_SWAY, wind, WIND_PARS } from "./wind";
 
@@ -95,7 +97,13 @@ function draw(g: CanvasRenderingContext2D) {
   });
 }
 
-const uniforms = { uLeaves: { value: null as Texture | null }, uRight: { value: [1, 0, 0] }, uUp: { value: [0, 0, -1] } };
+/** trees.py LEAF: the green of a tree whose own colour is its flowers'. */
+export const LEAF_GREEN = linear(70, 94, 46);
+export const leafUniforms = { uLeaves: { value: null as Texture | null } };
+const uniforms = { ...leafUniforms, uRight: { value: [1, 0, 0] }, uUp: { value: [0, 0, -1] } };
+
+// The photograph's average where our trees stand, in linear light: 4,848 trees of 24 tiles, 2027-01-02.
+const FOREST_RGB = "vec3(0.057, 0.074, 0.035)";
 
 /** Once per frame: the screen's right and up in the scene's axes (x east, y up, z south), which the cards turn to. */
 export function placeLeaves(bearingDeg: number, pitchDeg: number) {
@@ -104,8 +112,9 @@ export function placeLeaves(bearingDeg: number, pitchDeg: number) {
   uniforms.uUp.value = [Math.sin(b) * Math.cos(p), Math.sin(p), -Math.cos(b) * Math.cos(p)];
 }
 
-/** One material for every tree and shrub. Vertex colour alpha: what the species' colour tints (trees.py). */
-export function leafMaterial(k: ThreeKit) {
+/** One material for every tree and shrub, and one for the flat pictures of far ones (treePictures.ts). Vertex colour alpha:
+ *  what the species' colour tints (trees.py), and half of what the photograph shows under the tree with it. */
+export function leafMaterial(k: ThreeKit, far?: { texture: Texture; width: number; height: number }) {
   const full = mapSmooth(); // MapView's canvas smooths edges, so a leaf's edge can fade over the samples of a pixel
   if (!uniforms.uLeaves.value) {
     const canvas = document.createElement("canvas");
@@ -122,26 +131,30 @@ export function leafMaterial(k: ThreeKit) {
     Object.assign(m, { blending: k.CustomBlending, blendSrc: k.OneFactor, blendDst: k.ZeroFactor, blendSrcAlpha: k.OneFactor, blendDstAlpha: k.OneFactor });
   }
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms, wind);
+    Object.assign(sh.uniforms, uniforms, wind, { uImg2: imageryUniforms.uImg2, uImgXf2: imageryUniforms.uImgXf2 }, far && { uLeaves: { value: far.texture } });
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>
 attribute vec2 leaf; // a card's corner from its middle, metres; zero where nothing turns
 uniform vec3 uRight, uUp;
+uniform sampler2D uImg2;
+uniform vec4 uImgXf2;
+${far ? "attribute vec2 cell;" : ""}
 varying vec2 vLeaf;
 varying vec3 vPetal;
 ${WIND_PARS}`)
       .replace("#include <color_vertex>", `#include <color_vertex>
-  vLeaf = uv;
+  vLeaf = uv${far ? " + cell" : ""};
   vPetal = instanceColor.rgb;
-  vColor.rgb = color.rgb * mix(vec3(1.0), instanceColor.rgb, step(0.5, color.a));`)
+  vec4 under = textureLod(uImg2, uImgXf2.xy + (modelMatrix * instanceMatrix[3]).xz * uImgXf2.z, 1.0);
+  vColor.rgb = color.rgb * mix(vec3(1.0), instanceColor.rgb * mix(vec3(1.0), clamp(under.rgb / ${FOREST_RGB}, 0.5, 1.7), 0.5 * under.a), step(0.5, color.a));`)
       .replace("#include <project_vertex>", `
-  vec4 mvPosition = modelMatrix * instanceMatrix * vec4(transformed - 0.7 * vec3(leaf.x, 0.0, -leaf.y), 1.0); // trees.py FLAT
+  vec4 mvPosition = modelMatrix * instanceMatrix * vec4(transformed - ${far ? 0.35 : 0.7} * vec3(leaf.x, 0.0, -leaf.y), 1.0); // trees.py FLAT
   float wide = length(leaf);
   if (wide > 0.0) {
     vec3 corner = uRight * leaf.x + uUp * leaf.y;
     mvPosition.xyz += corner * length(instanceMatrix[1].xyz);
-    vNormal = normalize(normalize(vNormal) + corner / wide); // each clump is lit as a ball
-  }${TREE_SWAY}
+    ${far ? "vNormal = cross(uRight, uUp) + vec3(0.0, 0.3, 0.0) + 1.2 * corner / wide;" : "vNormal = normalize(normalize(vNormal) + corner / wide);"} // each clump is lit as a ball
+  }${far ? "" : TREE_SWAY}
   gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
@@ -151,8 +164,10 @@ varying vec3 vPetal;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
   float wood = step(vLeaf.x, 0.003), cover = 1.0;
   if (wood < 0.5) {
-    vec3 t = texture2D(uLeaves, vLeaf).rgb;
-    vec2 px = vLeaf * vec2(${COLS * CELL}.0, ${ROWS * CELL}.0), dx = dFdx(px), dy = dFdy(px);
+    vec4 t = texture2D(uLeaves, vLeaf);
+    ${far ? `t.rba /= max(t.g, 0.01);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${LEAF_GREEN}), t.a);` : ""}
+    vec2 px = vLeaf * vec2(${far?.width ?? COLS * CELL}.0, ${far?.height ?? ROWS * CELL}.0), dx = dFdx(px), dy = dFdy(px);
     cover = t.g * (1.0 + 0.25 * max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))))); // the small sizes average thin leaves away: give it back
     cover = clamp((cover - 0.5) / max(fwidth(cover), 0.001) + 0.5, 0.0, 1.0);
     diffuseColor.rgb = mix(diffuseColor.rgb * t.r * 1.55, vPetal * (0.3 + 0.7 * t.r), t.b);
@@ -168,7 +183,7 @@ varying vec3 vPetal;`)
   }
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (full ? "leaves-full" : "leaves");
+  m.customProgramCacheKey = () => `leaves${full ? "-full" : ""}${far ? "-far" : ""}`;
   finishMaterial(m);
   return m;
 }

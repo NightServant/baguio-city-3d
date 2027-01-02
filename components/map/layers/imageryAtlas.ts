@@ -9,6 +9,7 @@ import { IMAGERY_SOURCE, IMAGERY_TONE } from "@/lib/map/sources";
 import { mapQuality } from "@/lib/map/quality";
 import { ORIGIN, originMatrix } from "@/lib/map/modelTransform";
 import { withShade } from "./shadowPicture";
+import { GRAIN_FN, NOISE_PARS, withNoise } from "./surfaceNoise";
 
 type ThreeKit = typeof import("@/lib/map/threeKit");
 
@@ -157,14 +158,17 @@ export function withImageryUniforms(sh: { uniforms: Record<string, unknown> }) {
 }
 
 /** A landmark's ground material (lawn, paving, a field) or a district's roofs: the photograph wherever the texture covers it. */
-export function imageryGround(m: Material) {
+export function imageryGround(m: Material, k: ThreeKit) {
   const s = m as MeshStandardMaterial, onGround = !isRoof(m.name);
   s.onBeforeCompile = (sh) => {
     withImageryUniforms(sh);
-    if (onGround) withShade(sh);
+    if (onGround) {
+      withShade(sh);
+      withNoise(k, sh);
+    }
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\n${IMAGERY_PARS}`)
-      .replace("#include <color_fragment>", `#include <color_fragment>\n${IMAGERY_APPLY("1.0")}`);
+      .replace("#include <common>", `#include <common>\n${IMAGERY_PARS}${onGround ? NOISE_PARS + GRAIN_FN : ""}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>\n${IMAGERY_APPLY("1.0")}${onGround ? "gPhotoRgb *= pow(grainOf(vPosM.xz, sRGBTransferOETF(vec4(gPhotoRgb, 1.0)).rgb), 2.2); // as the terrain's, in linear light" : ""}`);
   };
   s.customProgramCacheKey = () => (onGround ? "imagery-ground" : "imagery-roof");
   s.needsUpdate = true;

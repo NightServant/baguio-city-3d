@@ -46,7 +46,7 @@ export default function AboutPage() {
           size; only the ground is drawn taller. The trees stand where ESA WorldCover maps tree cover, in the mix of
           species Baguio actually grows: Benguet pine, alder, eucalyptus, cypress, Norfolk pine, balete, and the
           flowering African tulip, pink shower and bottlebrush. Their exact places and heights are illustrative, and so are the
-          windows lit after dark, the colours of the street lamps, the wind, the clouds, the mist in the valleys and the ripples on the lake. The landmark models are built from
+          windows lit after dark, the colours of the street lamps, the wind, the clouds, the mist in the valleys, the grain of grass and soil seen up close and the ripples on the lake. The landmark models are built from
           the sources listed in each landmark’s{" "}
           <a href="https://github.com/NightServant/baguio-city-3d/tree/main/model/landmarks">research sheet</a>.
           Their foundations were sized partly on the Copernicus terrain model, produced using Copernicus

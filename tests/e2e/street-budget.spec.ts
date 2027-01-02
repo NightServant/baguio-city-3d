@@ -11,12 +11,12 @@ const VIEWS = {
 } as const;
 
 for (const quality of ["full", "light"] as const)
-  test(`streets stay within the ${quality} budget`, async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.goto(`/map?quality=${quality}`);
-    await page.locator('[data-map-idle="true"]').waitFor({ timeout: 45_000 });
-    await findMap(page);
-    for (const [name, [center, zoom, pitch, bearing]] of Object.entries(VIEWS)) {
+  for (const [name, [center, zoom, pitch, bearing]] of Object.entries(VIEWS)) // one test each: the test browser has no graphics card
+    test(`${name} stays within the ${quality} budget`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.goto(`/map?quality=${quality}`);
+      await page.locator('[data-map-idle="true"]').waitFor({ timeout: 45_000 });
+      await findMap(page);
       await lookAt(page, [...center], zoom, pitch, bearing);
       const info = () => page.evaluate(() => (window as unknown as { __renderInfo?: { calls: number; triangles: number } }).__renderInfo);
       let last = "", same = 0; // the models have arrived when the counts stand still for 3 seconds
@@ -26,10 +26,8 @@ for (const quality of ["full", "light"] as const)
         await page.evaluate((t) => { document.documentElement.dataset.theme = t; window.__map.redraw(); }, theme);
         const { calls, triangles } = (await info())!;
         console.log(`${quality}, ${name}, ${theme}: ${calls} calls, ${triangles} triangles`);
-        expect(triangles, `${name}: models drawn`).toBeGreaterThan(50_000);
-        expect(calls, `${name}: draw calls`).toBeLessThanOrEqual(LIMIT[quality].calls);
-        expect(triangles, `${name}: triangles`).toBeLessThanOrEqual(LIMIT[quality].triangles);
+        expect(triangles, "models drawn").toBeGreaterThan(50_000);
+        expect(calls, "draw calls").toBeLessThanOrEqual(LIMIT[quality].calls);
+        expect(triangles, "triangles").toBeLessThanOrEqual(LIMIT[quality].triangles);
       }
-      await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
-    }
-  });
+    });
