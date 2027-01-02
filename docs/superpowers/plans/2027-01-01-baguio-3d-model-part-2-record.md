@@ -193,3 +193,44 @@ The two readings of the link differ by the terrain pictures the map itself asks 
 **Checks:** unit 217, builder tests 56 (43 new), all 6,622 model files valid, phone 25, desktop browser 152 passed and 1 skipped, none failed. Most in a street view: 71 draw calls and 433,400 triangles on full, 68 and 293,194 on light (limits 200 and 500,000, 120 and 300,000). Bridges, buildings, roads and trees built a second time: all 5,773 files identical.
 
 **Waits for the owner:** whether each bridge, glass front and courtyard looks right beside its photo.
+
+## Phase 8. Release (2027-01-02)
+
+**Not live yet:** the merge and the push wait for the owner. This section is what was checked before asking.
+
+| Full, 1280 × 800 at 2 pixels a point | Live site | New | Draw calls |
+|---|---|---|---|
+| Session Road, day | 12.8 ms | 9.2 ms (29% less) | 118 → 62 |
+| Close up, day | 9.9 ms | 7.8 ms (22% less) | 95 → 60 |
+| Zoom 15.35, day | 9.3 ms | 6.8 ms (26% less) | 134 → 68 |
+| Valley, day | 9.1 ms | 5.2 ms (43% less) | 17 → 12 |
+| Skyline, day | 11.9 ms | 7.3 ms (38% less) | 143 → 74 |
+| Session Road, night | 13.9 ms | 8.6 ms (38% less) | 119 → 63 |
+| Close up, night | 13.6 ms | 8.0 ms (41% less) | 96 → 61 |
+| Zoom 15.35, night | 12.1 ms | 8.5 ms (30% less) | 134 → 68 |
+| Valley, night | 10.1 ms | 5.8 ms (43% less) | 17 → 12 |
+| Skyline, night | 12.9 ms | 8.2 ms (36% less) | 144 → 75 |
+
+The averages of both page orders. On light: 3.8 to 6.0 ms now, 5.9 to 8.6 before, 23 to 45% less, one page order only.
+
+| Downloads, 1440 × 900 | Live site | New | Target |
+|---|---|---|---|
+| First visit | 6.46 MB, 296 files | 4.64 MB, 219 files | 4.9 MB, 230 files |
+| Link to Session Road | 14.95 MB, 854 files | 12.58 and 12.84 MB, 670 and 678 files | 12.5 MB, 640 files |
+| Homepage | 0.65 MB, 35 files | 0.66 MB, 31 files | no worse |
+
+The live site is sent more tightly packed than a local build, so for our own files the real difference is a little larger.
+
+**Found in the last read-through of the whole branch, and fixed:**
+- **Landmark walls could come back black.** Since Phase 2 the landmarks' small pictures are pages of one texture. If the browser lost its graphics while landmarks were still loading, only the newest pages were sent again. Now every page in use is (`sendAgain()` in `pictureStack.ts`). Never live. `model-context-loss.spec.ts` failed before (6 of 10 pages missing) and passes now.
+- **The privacy page** said that only the light or dark choice is kept in the browser. Since Phase 2 a slow map's lighter version is kept too, until the tab is closed. The page says so now.
+
+3D code 182,677 of 184,320 bytes gzipped (+18).
+
+**No database update:** the 22 landmark addresses in the database are still the right files.
+
+**Known warnings:** `npm audit` lists four "high" ones, in `effect` and `mysql2`, new since November. Both belong to Prisma's command-line tool and are in none of the site's server files. The fix it offers is Prisma 8, a task of its own.
+
+**Checks:** unit 217, builder tests 56, all 6,622 model files valid, lint and types clean, phone 25, desktop browser 153 passed, 1 skipped, none failed. In the run before it the new night test ran out of time beside the others; no draw was refused. It now draws a quarter of the pixels, passes five times side by side, and still finds the old fault on the live site (51 refused draws). The twelve reference views were compared with the live site's by eye, day and night.
+
+**Still to do after the push:** the check on the live site, and a look at Vercel's errors a day later.

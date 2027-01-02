@@ -104,6 +104,7 @@ test("lights glow at night, nothing else does, and the day costs and shows nothi
 // on the second texture unit: the glow of the street before then lay over the new one (found 2027-01-02).
 test("from street to street at night the browser refuses no draw", async ({ page }) => {
   test.setTimeout(120_000);
+  await page.setViewportSize({ width: 800, height: 300 }); // a quarter of the work, and a draw is refused at any size
   const refused: string[] = [];
   page.on("console", (m) => { if (/GL_INVALID|WebGL: INVALID/.test(m.text())) refused.push(m.text().slice(0, 200)); });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });

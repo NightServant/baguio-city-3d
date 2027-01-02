@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "20 October 2026";
+const UPDATED = "2 January 2027";
 const HOST = "Vercel"; // Phase 0, D7
 
 export default function PrivacyPage() {
@@ -30,7 +30,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           If you switch between light and dark, that choice is saved in your browser’s local storage so
-          the site remembers it. It stays on your device.
+          the site remembers it. If the map runs slowly on your computer it switches to a lighter version, and your
+          browser keeps that choice until you close the tab. Both stay on your device.
         </p>
 
         <h2>Services that see your IP address</h2>

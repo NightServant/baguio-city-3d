@@ -26,7 +26,7 @@ import { FOREST, sees, share, shrink } from "@/lib/map/forest";
 import { Air } from "./air";
 import { TreePictures } from "./treePictures";
 import { Lamps, lampsIn } from "./lamps";
-import { hold, letGo, placed, stacked } from "./pictureStack";
+import { hold, letGo, placed, sendAgain, stacked } from "./pictureStack";
 import { litKind, litPicture, opened, placeOpened, weathered, type Box } from "./landmarkPaint";
 import { leafMaterial, placeLeaves } from "./leaves";
 import { LAMP_AGE, NIGHT_PARS, placeNight, withNight } from "./night";
@@ -543,6 +543,7 @@ function createLayer(map: MapLibreMap, k: Kit, w: World, shadow: CustomLayerInte
     glow: null, // full quality only
     onAdd(_map, gl) {
       renderer = new k.WebGLRenderer({ canvas: map.getCanvas(), context: gl });
+      sendAgain();
       renderer.toneMapping = k.ACESFilmicToneMapping;
       renderer.autoClear = false;
       renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking waits for the compiler

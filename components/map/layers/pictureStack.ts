@@ -68,6 +68,11 @@ export function letGo(name: string) {
   pictures.delete(name);
 }
 
+/** For a new renderer, whose graphics memory is empty: three would send only the pages added since the last one drew. */
+export function sendAgain() {
+  for (const h of pictures.values()) if (h.page !== null) uniform.uStack.value!.addLayerUpdate(h.page);
+}
+
 /** The shape with its picture's place written out: where on the picture (its own offset and scale worked in), and which page if it is one. */
 export function placed(k: ThreeKit, g: BufferGeometry, t: Texture, page: number | null): BufferGeometry {
   const uv = g.getAttribute("uv"), size = page === null ? 2 : 3, at = new Float32Array(uv.count * size);
